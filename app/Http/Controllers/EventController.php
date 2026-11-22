@@ -370,15 +370,18 @@ class EventController extends Controller
             ->values();
     }
 
-    public function edit(Event $event): Response
+    public function edit(Request $request, Event $event): Response
     {
         Gate::authorize('update', $event);
 
-        $event->load(['tags', 'images']);
+        $user = $request->user();
+
+        $event->load(['tags', 'images', 'organizer']);
 
         return Inertia::render('events/Edit', [
             'event' => [
                 'id' => $event->id,
+                'organizer_id' => $event->organizer_id,
                 'name' => $event->name,
                 'place' => $event->place,
                 'latitude' => $event->latitude,
@@ -399,11 +402,26 @@ class EventController extends Controller
                 'image' => $event->images->first()?->presentation(),
             ],
             'categories' => Tag::categoriesTree(),
+            // Whom the editor may hand the event to: their organizers, with
+            // the one hosting it now.
+            'organizers' => $user->organizers()->get()
+                ->when($event->organizer !== null, fn (Collection $organizers) => $organizers->push($event->organizer))
+                ->unique('id')
+                ->map(fn (Organizer $organizer) => $organizer->summary())->values()->all(),
         ]);
     }
 
     public function update(UpdateEventRequest $request, Event $event): RedirectResponse
     {
+        $editor = $request->user();
+
+        // A new host, when the form names one: one of the editor's
+        // organizers, or (empty) the editor.
+        $organizerId = $request->exists('organizer_id') ? $request->validated('organizer_id') : $event->organizer_id;
+        $organizerId = $organizerId === null ? null : (int) $organizerId;
+        $hostChanged = $organizerId !== $event->organizer_id;
+        abort_if($hostChanged && $organizerId !== null && ! $editor->organizerIds()->contains($organizerId), 403);
+
         $visibility = EventVisibility::from($request->string('visibility')->value());
 
         // The searchable tier, once bought, survives visibility edits: making
@@ -419,12 +437,18 @@ class EventController extends Controller
             'description' => $request->validated('description') ?? '',
             'visibility' => $visibility,
             ...$this->timeZoneFrom($request, $event->timezone_mode, $event->localTimeZone()),
+            // Whoever moves an event to another host stands for it from
+            // then on (an organizer's event names its spokesperson), and
+            // the new host's followers have not heard of it.
+            ...($hostChanged ? ['organizer_id' => $organizerId, 'user_id' => $editor->id, 'followers_notified_at' => null] : []),
         ]);
 
         $this->syncTags($event, $request->input('tag_ids', []));
         $this->storeImage($event, $request->file('image'), $request->input('image_fit'), $request->exists('image_fit'));
 
-        if ($wasPrivate && $visibility !== EventVisibility::Private && $event->followers_notified_at === null) {
+        $isNewToFollowers = $wasPrivate || ($hostChanged && ! $event->isOver());
+
+        if ($isNewToFollowers && $visibility !== EventVisibility::Private && $event->followers_notified_at === null) {
             NotifyFollowersOfEvent::dispatch($event);
         }
 

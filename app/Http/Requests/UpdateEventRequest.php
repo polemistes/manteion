@@ -33,6 +33,8 @@ class UpdateEventRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            // Left out, the event keeps its host; empty, the editor hosts it.
+            'organizer_id' => ['nullable', 'integer', Rule::exists('organizers', 'id')],
             'place' => ['nullable', 'string', 'max:255'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],

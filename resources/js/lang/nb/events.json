@@ -295,6 +295,7 @@
         "removeImage": "Fjern bildet",
         "host": "Arrangør",
         "hostHint": "Deg selv, eller et sted eller en gruppe du taler for.",
+        "hostChangedHint": "Et offentlig arrangement vises for følgerne til den nye arrangøren, og de får beskjed om det.",
         "hostYou": "Deg"
     },
     "import": {

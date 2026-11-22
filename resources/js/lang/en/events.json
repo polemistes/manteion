@@ -295,6 +295,7 @@
         "removeImage": "Remove image",
         "host": "Host",
         "hostHint": "Yourself, or a venue or group you speak for.",
+        "hostChangedHint": "A public event is shown to the new host's followers, and they are told about it.",
         "hostYou": "You"
     },
     "import": {

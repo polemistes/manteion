@@ -8,7 +8,7 @@ import PageContainer from '@/components/shell/PageContainer.vue';
 import PageHeader from '@/components/shell/PageHeader.vue';
 import Button from '@/components/ui/Button.vue';
 import { confirmAction } from '@/composables/useConfirm';
-import type { CategoryOption, EventCover } from '@/events';
+import type { CategoryOption, EventCover, OrganizerSummary } from '@/events';
 import { toast } from '@/lib/toast';
 import { show as eventsShow, update } from '@/routes/events';
 import { destroy as destroyImage } from '@/routes/events/images';
@@ -16,6 +16,7 @@ import { destroy as destroyImage } from '@/routes/events/images';
 const props = defineProps<{
     event: {
         id: number;
+        organizer_id: number | null;
         name: string;
         place: string | null;
         latitude: number | null;
@@ -36,6 +37,8 @@ const props = defineProps<{
         image: EventCover | null;
     };
     categories: CategoryOption[];
+    /** The organizers the event can be hosted as, with its present one. */
+    organizers: OrganizerSummary[];
 }>();
 
 const { t } = useI18n();
@@ -101,6 +104,7 @@ async function removeImage(): Promise<void> {
             v-model:processing="processing"
             :form="update.form(props.event.id)"
             :categories="props.categories"
+            :organizers="props.organizers"
             :values="{
                 ...props.event,
                 visibility:

@@ -96,7 +96,7 @@ const props = withDefaults(
         processingLabel: string;
         note?: string;
         isNew?: boolean;
-        /** The organizers the user may host it as (new events only). */
+        /** The organizers the user may host it as (not for a saved template). */
         organizers?: OrganizerSummary[];
         /** The organizer that already hosts it (a template being edited). */
         organizer?: OrganizerSummary | null;
@@ -149,6 +149,12 @@ const hostOptions = computed(() => [
         label: organizer.name,
     })),
 ]);
+// An event that is moved to another host is shown to other followers.
+const hostChanged = computed(
+    () =>
+        !props.isNew &&
+        hostId.value !== (props.values.organizer_id?.toString() ?? 'me'),
+);
 const chosenOrganizer = computed(
     () =>
         props.organizers.find(
@@ -443,7 +449,7 @@ const visibilityOptions = [
                 :value="value"
             />
 
-            <template v-if="props.isNew && props.organizers.length">
+            <template v-if="props.organizers.length">
                 <input
                     type="hidden"
                     name="organizer_id"
@@ -456,7 +462,9 @@ const visibilityOptions = [
                     :hint="
                         props.template
                             ? t('events.templates.form.hostHint')
-                            : t('events.form.hostHint')
+                            : hostChanged
+                              ? t('events.form.hostChangedHint')
+                              : t('events.form.hostHint')
                     "
                     :error="errors.organizer_id"
                 />

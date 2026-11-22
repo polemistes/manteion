@@ -1,10 +1,12 @@
 <?php
 
+use App\Enums\EventVisibility;
 use App\Models\Event;
 use App\Models\Friendship;
 use App\Models\Leaflet;
 use App\Models\Organizer;
 use App\Models\User;
+use App\Notifications\FollowedUserPublishedEvent;
 use App\Notifications\NewLeafletResponse;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -132,4 +134,97 @@ test('a spokesperson can post a leaflet from the organizer; it reaches its follo
     Notification::assertNotSentTo($follower, NewLeafletResponse::class);
     $this->actingAs($main)->delete("/leaflets/{$leaflet->id}")->assertRedirect();
     $this->assertDatabaseMissing('leaflets', ['id' => $leaflet->id]);
+});
+
+/**
+ * What the event form sends when it is saved, with whatever is changed.
+ *
+ * @param  array<string, mixed>  $changes
+ * @return array<string, mixed>
+ */
+function eventFormOf(Event $event, array $changes = []): array
+{
+    return [
+        'name' => $event->name,
+        'place' => $event->place,
+        'description' => $event->description,
+        'starts_at' => $event->starts_at->toDateTimeString(),
+        'visibility' => $event->visibility === EventVisibility::Private ? 'private' : 'public',
+        'allow_invitee_invites' => $event->allow_invitee_invites,
+        'allow_invitee_comments' => $event->allow_invitee_comments,
+        ...$changes,
+    ];
+}
+
+test('the edit form offers the hosts an event can be moved to', function () {
+    ['main' => $main, 'organizer' => $organizer] = organizerCast();
+    $other = Organizer::factory()->runBy($main)->create();
+    Organizer::factory()->create();
+    $event = Event::factory()->create(['user_id' => $main->id, 'organizer_id' => $organizer->id]);
+
+    $this->actingAs($main)->get("/events/{$event->id}/edit")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('event.organizer_id', $organizer->id)
+            ->where('organizers', fn ($organizers) => collect($organizers)->pluck('id')->sort()->values()->all() === collect([$organizer->id, $other->id])->sort()->values()->all()));
+});
+
+test('a host can hand their own event to an organizer they speak for, whose followers are told', function () {
+    Notification::fake();
+    ['main' => $main, 'second' => $second, 'follower' => $follower, 'organizer' => $organizer] = organizerCast();
+    $event = Event::factory()->public()->create(['user_id' => $main->id, 'followers_notified_at' => now()->subDay()]);
+
+    $this->actingAs($second)->get("/events/{$event->id}/edit")->assertForbidden();
+
+    $this->actingAs($main)->put("/events/{$event->id}", eventFormOf($event, ['organizer_id' => $organizer->id]))
+        ->assertRedirect("/events/{$event->id}");
+
+    expect($event->fresh())->organizer_id->toBe($organizer->id)->user_id->toBe($main->id);
+    Notification::assertSentToTimes($follower, FollowedUserPublishedEvent::class, 1);
+    // The organizer's other spokespersons host it too now.
+    $this->actingAs($second)->get("/events/{$event->id}/edit")->assertOk();
+
+    // Saving it again without a change of host tells nobody anything.
+    $this->actingAs($main)->put("/events/{$event->id}", eventFormOf($event, ['organizer_id' => $organizer->id, 'name' => 'Renamed']))->assertRedirect();
+    Notification::assertSentToTimes($follower, FollowedUserPublishedEvent::class, 1);
+});
+
+test('a spokesperson who takes an organizer\'s event as their own, or moves it, stands for it from then on', function () {
+    ['main' => $main, 'second' => $second, 'organizer' => $organizer] = organizerCast();
+    $secondsOwn = Organizer::factory()->runBy($second)->create();
+    $event = Event::factory()->create(['user_id' => $main->id, 'organizer_id' => $organizer->id]);
+    $moved = Event::factory()->create(['user_id' => $main->id, 'organizer_id' => $organizer->id]);
+
+    // An empty host is the person saving the form.
+    $this->actingAs($second)->put("/events/{$event->id}", eventFormOf($event, ['organizer_id' => '']))->assertRedirect();
+    $this->actingAs($second)->put("/events/{$moved->id}", eventFormOf($moved, ['organizer_id' => $secondsOwn->id]))->assertRedirect();
+
+    expect($event->fresh())->organizer_id->toBeNull()->user_id->toBe($second->id)
+        ->and($moved->fresh())->organizer_id->toBe($secondsOwn->id)->user_id->toBe($second->id);
+    $this->actingAs($main)->get("/events/{$event->id}/edit")->assertForbidden();
+    $this->actingAs($main)->get("/events/{$moved->id}/edit")->assertForbidden();
+});
+
+test('an event cannot be moved to an organizer its host does not speak for', function () {
+    ['main' => $main, 'stranger' => $stranger, 'organizer' => $organizer] = organizerCast();
+    $foreign = Organizer::factory()->runBy($stranger)->create();
+    $event = Event::factory()->create(['user_id' => $main->id, 'organizer_id' => $organizer->id]);
+
+    $this->actingAs($main)->put("/events/{$event->id}", eventFormOf($event, ['organizer_id' => $foreign->id]))->assertForbidden();
+    $this->actingAs($main)->put("/events/{$event->id}", eventFormOf($event, ['organizer_id' => 999999]))->assertSessionHasErrors('organizer_id');
+
+    expect($event->fresh())->organizer_id->toBe($organizer->id)->user_id->toBe($main->id);
+});
+
+test('an event saved without a host keeps the one it has, and one that is over is moved quietly', function () {
+    Notification::fake();
+    ['main' => $main, 'second' => $second, 'follower' => $follower, 'organizer' => $organizer] = organizerCast();
+    $event = Event::factory()->public()->create(['user_id' => $main->id, 'organizer_id' => $organizer->id]);
+    $past = Event::factory()->public()->create(['user_id' => $main->id, 'starts_at' => now()->subWeek(), 'ends_at' => now()->subWeek()->addHours(2)]);
+
+    $this->actingAs($second)->put("/events/{$event->id}", eventFormOf($event, ['name' => 'Renamed']))->assertRedirect();
+    $this->actingAs($main)->put("/events/{$past->id}", eventFormOf($past, ['organizer_id' => $organizer->id]))->assertRedirect();
+
+    expect($event->fresh())->organizer_id->toBe($organizer->id)->user_id->toBe($main->id)->name->toBe('Renamed')
+        ->and($past->fresh())->organizer_id->toBe($organizer->id);
+    Notification::assertNotSentTo($follower, FollowedUserPublishedEvent::class);
 });
