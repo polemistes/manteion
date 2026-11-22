@@ -296,7 +296,10 @@ onIncomingMessage((message) => {
             </main>
         </div>
 
-        <!-- Phone: the bottom tab bar. -->
+        <!-- Phone: the bottom tab bar. Each tab is as wide as its label
+             asks and shares what is left over; when the five do not fit (a
+             narrow phone, large text), they all give way and the labels are
+             cut short, so no tab is pushed off the screen. -->
         <nav
             v-if="hasTabBar"
             :aria-label="t('ui.mainNavigation')"
@@ -308,10 +311,10 @@ onIncomingMessage((message) => {
                     :key="item.key"
                     :href="item.href"
                     :aria-current="item.active ? 'page' : undefined"
-                    class="flex min-w-max flex-1 basis-0 flex-col items-center justify-center gap-1"
+                    class="flex min-w-0 flex-auto flex-col items-center justify-center gap-1"
                 >
                     <span
-                        class="relative grid h-[30px] w-14 place-items-center rounded-full transition-colors duration-200"
+                        class="relative grid h-[30px] w-14 max-w-full place-items-center rounded-full transition-colors duration-200"
                         :class="
                             item.active && item.key !== 'me'
                                 ? 'bg-accent-soft text-accent-ink'
@@ -347,7 +350,7 @@ onIncomingMessage((message) => {
                         />
                     </span>
                     <span
-                        class="text-caption"
+                        class="max-w-full truncate text-caption"
                         :class="
                             item.active
                                 ? 'font-semibold text-ink'
