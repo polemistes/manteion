@@ -2,6 +2,7 @@
 import { Link } from '@inertiajs/vue3';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import AlphaNotice from '@/components/shell/AlphaNotice.vue';
+import TestTag from '@/components/shell/TestTag.vue';
 import Mark from '@/components/ui/Mark.vue';
 import Toaster from '@/components/ui/Toaster.vue';
 import { home } from '@/routes';
@@ -24,6 +25,7 @@ import { home } from '@/routes';
                         class="font-display text-title-2 font-medium whitespace-nowrap"
                         >Manteion</span
                     >
+                    <TestTag class="mb-1.5" />
                 </Link>
                 <LanguageSwitcher />
             </div>

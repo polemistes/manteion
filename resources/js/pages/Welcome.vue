@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { Calendar, MessageCircle, Newspaper, Smartphone } from '@lucide/vue';
+import {
+    Calendar,
+    FlaskConical,
+    MessageCircle,
+    Newspaper,
+    Smartphone,
+} from '@lucide/vue';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
-import AlphaNotice from '@/components/shell/AlphaNotice.vue';
+import TestTag from '@/components/shell/TestTag.vue';
 import Button from '@/components/ui/Button.vue';
 import Mark from '@/components/ui/Mark.vue';
 import { isNativeShell } from '@/pwa/platform';
@@ -56,6 +62,7 @@ const features = computed(() => [
                         class="font-display text-title-2 font-medium whitespace-nowrap"
                         >Manteion</span
                     >
+                    <TestTag class="mb-1.5" />
                 </span>
                 <!-- From 640: the tripod is the M of the name, as wide as
                      the letter would be. It stands in the line of text
@@ -68,12 +75,10 @@ const features = computed(() => [
                     <span class="sr-only">Manteion</span>
                     <Mark class="-mb-[0.254em] h-[2em] w-auto align-baseline" />
                     <span aria-hidden="true">anteion</span>
+                    <TestTag class="ml-3 align-[0.35em]" />
                 </span>
                 <LanguageSwitcher />
             </header>
-
-            <!-- Under the header, as on the sign-in pages and in the app. -->
-            <AlphaNotice class="mt-2 sm:max-w-[34rem]" />
 
             <main
                 class="flex flex-1 flex-col justify-center py-10 lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-16"
@@ -89,7 +94,30 @@ const features = computed(() => [
                     >
                         {{ t('welcome.tagline') }}
                     </p>
-                    <div class="mt-8 flex flex-wrap gap-3">
+                    <!-- Before the way in, and not dismissible: the site
+                         looks finished, and it is not. -->
+                    <section
+                        class="mt-6 max-w-[34rem] rounded-lg border border-line bg-surface-2 p-4 text-meta text-ink-muted"
+                    >
+                        <h2
+                            class="flex items-center gap-2 font-semibold text-ink"
+                        >
+                            <FlaskConical
+                                :size="16"
+                                :stroke-width="2"
+                                aria-hidden="true"
+                            />
+                            {{ t('welcome.testTitle') }}
+                        </h2>
+                        <p class="mt-2">{{ t('welcome.testIntro') }}</p>
+                        <ul class="mt-2 list-disc space-y-1 pl-5">
+                            <li>{{ t('welcome.testOffline') }}</li>
+                            <li>{{ t('welcome.testData') }}</li>
+                            <li>{{ t('welcome.testBreaks') }}</li>
+                        </ul>
+                        <p class="mt-2">{{ t('welcome.testOutro') }}</p>
+                    </section>
+                    <div class="mt-6 flex flex-wrap gap-3">
                         <Button
                             :as="Link"
                             :href="register().url"

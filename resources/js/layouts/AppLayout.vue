@@ -9,6 +9,7 @@ import ImpersonationBanner from '@/components/ImpersonationBanner.vue';
 import ReportDialog from '@/components/ReportDialog.vue';
 import AlphaNotice from '@/components/shell/AlphaNotice.vue';
 import AppPushSheet from '@/components/shell/AppPushSheet.vue';
+import TestTag from '@/components/shell/TestTag.vue';
 import { rememberTab, useNavigation } from '@/components/shell/useNavigation';
 import StaffDeleteDialog from '@/components/StaffDeleteDialog.vue';
 import Avatar from '@/components/ui/Avatar.vue';
@@ -127,10 +128,11 @@ onIncomingMessage((message) => {
                 <Link
                     :href="eventsIndex().url"
                     :aria-label="t('nav.home')"
-                    class="mb-4 grid h-14 w-11 place-items-center rounded-full"
+                    class="grid h-14 w-11 place-items-center rounded-full"
                 >
                     <Mark class="h-14 w-auto" />
                 </Link>
+                <TestTag class="mt-1.5 mb-3" />
                 <div class="flex flex-col items-center gap-1">
                     <Link
                         v-for="item in railItems"
@@ -205,6 +207,7 @@ onIncomingMessage((message) => {
                     <span class="font-display text-title-2 font-medium"
                         >Manteion</span
                     >
+                    <TestTag class="mb-1.5" />
                 </Link>
                 <div class="flex flex-col gap-1">
                     <Link

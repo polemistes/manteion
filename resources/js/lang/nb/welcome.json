@@ -9,5 +9,11 @@
     "messages": "Meldinger",
     "messagesBody": "Samtaler med venner og grupper, med varsler bare for det du ber om.",
     "leaflets": "Flyveblad",
-    "leafletsBody": "Korte beskjeder til venner og følgere: et spørsmål, et tips, noe å låne bort."
+    "leafletsBody": "Korte beskjeder til venner og følgere: et spørsmål, et tips, noe å låne bort.",
+    "testTitle": "Dette er en tidlig testversjon.",
+    "testIntro": "Du er hjertelig velkommen til å prøve den, men ikke stol på den ennå:",
+    "testOffline": "Den kjører på en server hjemme hos meg, og kan være nede i timer eller dager uten varsel når strømmen eller nettet går.",
+    "testData": "Alt du legger inn her, som arrangementer, meldinger og bilder, kan forsvinne, for eksempel når databasen blir nullstilt.",
+    "testBreaks": "Ting vil gå i stykker og endre seg.",
+    "testOutro": "Bruk den til å prøve ting og si fra om hva som ikke virker, ikke til planer som betyr noe."
 }

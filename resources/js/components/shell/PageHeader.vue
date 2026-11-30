@@ -6,6 +6,7 @@ import IconButton from '@/components/ui/IconButton.vue';
 import Mark from '@/components/ui/Mark.vue';
 import AlphaNotice from './AlphaNotice.vue';
 import PageContainer from './PageContainer.vue';
+import TestTag from './TestTag.vue';
 import { useNavigation } from './useNavigation';
 
 /**
@@ -77,6 +78,7 @@ const { activity } = useNavigation();
                 >
                     {{ props.title }}
                 </h1>
+                <TestTag class="mr-1" />
                 <IconButton
                     :as="Link"
                     :href="activity.href"

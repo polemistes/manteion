@@ -9,5 +9,11 @@
     "messages": "Messages",
     "messagesBody": "Chats with friends and groups, with notifications only for what you ask for.",
     "leaflets": "Leaflets",
-    "leafletsBody": "Short notes to friends and followers: a question, a tip, something to lend."
+    "leafletsBody": "Short notes to friends and followers: a question, a tip, something to lend.",
+    "testTitle": "This is an early test version.",
+    "testIntro": "You’re very welcome to try it, but please don’t rely on it yet:",
+    "testOffline": "It runs on a server in my home, and can be offline for hours or days without warning when the power or the internet goes.",
+    "testData": "Anything you put here, such as events, messages and pictures, may be lost, for example when the database is reset.",
+    "testBreaks": "Things will break and change.",
+    "testOutro": "Use it to try things out and to tell me what goes wrong, not for plans that matter."
 }
