@@ -1,0 +1,10 @@
+{
+    "title": "Report a problem",
+    "description": "What went wrong, or what was confusing? The page you’re on and the name of your browser and system are sent with it.",
+    "label": "What happened?",
+    "placeholder": "I tapped … and expected …, but …",
+    "send": "Send",
+    "sent": "Thank you! Your report has been sent.",
+    "empty": "Write a few words about what happened.",
+    "menu": "Report a problem"
+}

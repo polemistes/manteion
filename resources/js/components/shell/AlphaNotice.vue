@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import IconButton from '@/components/ui/IconButton.vue';
 import { alphaNoticeDismissed as dismissed } from './alphaNoticeState';
+import { openProblemReport } from './problemReportState';
 
 /**
  * The alpha-test notice: a strip under the top bar on phones and tablets, a
@@ -67,6 +68,14 @@ function dismiss(): void {
                 {{ t('ui.alphaLong') }}
             </span>
         </p>
+        <button
+            v-if="page.props.auth.user"
+            type="button"
+            class="mt-2 ml-6 font-semibold text-ink underline underline-offset-2"
+            @click="openProblemReport"
+        >
+            {{ t('problemReport.menu') }}
+        </button>
         <IconButton
             :icon="X"
             :label="t('ui.dismiss')"

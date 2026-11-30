@@ -13,7 +13,8 @@ export type AdminAlertKind =
     | 'message_sent'
     | 'event_created'
     | 'leaflet_published'
-    | 'report_filed';
+    | 'report_filed'
+    | 'problem_reported';
 
 export type NotificationCategory =
     | 'direct_messages'

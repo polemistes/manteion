@@ -181,7 +181,8 @@
                 "message_sent": "A message is sent (who and where, never the text)",
                 "event_created": "An event is created",
                 "leaflet_published": "A leaflet is published",
-                "report_filed": "Something is reported"
+                "report_filed": "Something is reported",
+                "problem_reported": "Someone reports a problem"
             }
         }
     },

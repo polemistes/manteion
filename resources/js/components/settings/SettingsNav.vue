@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { ChevronRight, Flag, LogOut, Users } from '@lucide/vue';
+import {
+    ChevronRight,
+    Flag,
+    LogOut,
+    MessageSquareWarning,
+    Users,
+} from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { openProblemReport } from '@/components/shell/problemReportState';
 import Avatar from '@/components/ui/Avatar.vue';
 import { logout } from '@/routes';
 import { index as adminUsersIndex } from '@/routes/admin/users';
@@ -117,10 +124,22 @@ const staffLinks = computed(() => {
             </Link>
         </template>
 
+        <button
+            type="button"
+            class="mt-4 flex h-11 items-center gap-3 rounded-md px-3 text-left text-label font-medium text-ink-muted transition-colors duration-120 hover:bg-surface-2 hover:text-ink"
+            @click="openProblemReport"
+        >
+            <MessageSquareWarning
+                :size="20"
+                :stroke-width="1.75"
+                aria-hidden="true"
+            />
+            {{ t('problemReport.menu') }}
+        </button>
         <Link
             :href="logout()"
             as="button"
-            class="mt-4 flex h-11 items-center gap-3 rounded-md px-3 text-left text-label font-medium text-ink-muted transition-colors duration-120 hover:bg-surface-2 hover:text-ink"
+            class="flex h-11 items-center gap-3 rounded-md px-3 text-left text-label font-medium text-ink-muted transition-colors duration-120 hover:bg-surface-2 hover:text-ink"
         >
             <LogOut :size="20" :stroke-width="1.75" aria-hidden="true" />
             {{ t('settings.logOut') }}
@@ -216,6 +235,24 @@ const staffLinks = computed(() => {
                 </Link>
             </div>
         </section>
+
+        <div class="overflow-hidden rounded-lg border border-line bg-surface">
+            <button
+                type="button"
+                class="flex min-h-14 w-full items-center gap-3.5 px-4 text-left transition-colors duration-120 hover:bg-surface-2/55"
+                @click="openProblemReport"
+            >
+                <MessageSquareWarning
+                    :size="20"
+                    :stroke-width="1.75"
+                    class="shrink-0 text-ink-muted"
+                    aria-hidden="true"
+                />
+                <span class="font-medium text-ink">{{
+                    t('problemReport.menu')
+                }}</span>
+            </button>
+        </div>
 
         <div class="overflow-hidden rounded-lg border border-line bg-surface">
             <Link

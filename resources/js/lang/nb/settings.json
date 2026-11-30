@@ -181,7 +181,8 @@
                 "message_sent": "En melding sendes (hvem og hvor, aldri teksten)",
                 "event_created": "Et arrangement opprettes",
                 "leaflet_published": "Et flyveblad publiseres",
-                "report_filed": "Noe rapporteres"
+                "report_filed": "Noe rapporteres",
+                "problem_reported": "Noen melder fra om et problem"
             }
         }
     },

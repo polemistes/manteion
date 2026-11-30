@@ -303,6 +303,7 @@ const adminKinds: AdminAlertKind[] = [
     'event_created',
     'leaflet_published',
     'report_filed',
+    'problem_reported',
 ];
 
 function setAdminEmail(kind: AdminAlertKind, on: boolean): void {

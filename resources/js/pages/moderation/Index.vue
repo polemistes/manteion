@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import {
+    Check,
     Ellipsis,
     ExternalLink,
     MessageCircle,
@@ -19,6 +20,7 @@ import PageHeader from '@/components/shell/PageHeader.vue';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import Button from '@/components/ui/Button.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import IconButton from '@/components/ui/IconButton.vue';
 import Menu from '@/components/ui/Menu.vue';
 import MenuItem from '@/components/ui/MenuItem.vue';
 import Tag from '@/components/ui/Tag.vue';
@@ -29,12 +31,14 @@ import { useDates } from '@/lib/dates';
 import { toast, toastError } from '@/lib/toast';
 import type { Picture } from '@/pictures';
 import { suspend as suspendUser } from '@/routes/admin/users';
+import { update as resolveProblemReport } from '@/routes/moderation/problem-reports';
 import { update as dismissReport } from '@/routes/moderation/reports';
 import { message as messageUser } from '@/routes/moderation/users';
 import { index as settingsIndex } from '@/routes/settings';
 
 /**
- * The reports waiting for staff: what was reported, by whom and why, with
+ * What waits for staff: problems testers reported ("Report a problem"),
+ * then the reports of content: what was reported, by whom and why, with
  * the way to it, and deleting it, dismissing the report, writing to either
  * person or suspending the author.
  */
@@ -63,7 +67,17 @@ interface ModerationReport {
     reportable: Reportable;
 }
 
+interface ProblemReport {
+    id: number;
+    body: string;
+    page_url: string | null;
+    device: string | null;
+    created_at: string;
+    reporter: ReportedUser;
+}
+
 const props = defineProps<{
+    problemReports: ProblemReport[];
     reports: ModerationReport[];
     pagination: PaginationSummary;
 }>();
@@ -83,6 +97,17 @@ function dismiss(report: ModerationReport): void {
         {
             ...options,
             onSuccess: () => toast({ title: t('moderation.dismissed') }),
+        },
+    );
+}
+
+function resolveProblem(problem: ProblemReport): void {
+    router.patch(
+        resolveProblemReport(problem.id).url,
+        {},
+        {
+            ...options,
+            onSuccess: () => toast({ title: t('moderation.problemResolved') }),
         },
     );
 }
@@ -188,6 +213,76 @@ function suspend(): void {
     />
 
     <PageContainer class="pt-4 pb-16 sm:pt-0">
+        <section v-if="props.problemReports.length" class="mb-8">
+            <h2 class="mb-3 text-kicker text-ink-muted uppercase">
+                {{ t('moderation.problemsTitle') }}
+            </h2>
+            <ul class="flex flex-col gap-4">
+                <li
+                    v-for="problem in props.problemReports"
+                    :key="problem.id"
+                    class="rounded-lg border border-line bg-surface p-4 sm:p-5"
+                >
+                    <div class="flex items-start gap-3">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-meta text-ink-muted">
+                                {{
+                                    t('moderation.problemFrom', {
+                                        name: problem.reporter.name,
+                                        ago: dates.ago(problem.created_at),
+                                    })
+                                }}
+                                <template v-if="problem.device">
+                                    · {{ problem.device }}</template
+                                >
+                            </p>
+                            <p
+                                v-if="problem.page_url"
+                                class="mt-1 text-meta break-all text-ink-muted"
+                            >
+                                {{
+                                    t('moderation.problemPage', {
+                                        page: problem.page_url,
+                                    })
+                                }}
+                            </p>
+                        </div>
+                        <IconButton
+                            :icon="MessageCircle"
+                            :label="
+                                t('moderation.writeTo', {
+                                    name: problem.reporter.name,
+                                })
+                            "
+                            @click="write(problem.reporter)"
+                        />
+                    </div>
+                    <p class="mt-3 text-body whitespace-pre-line text-ink">
+                        {{ problem.body }}
+                    </p>
+                    <div class="mt-4 flex flex-wrap items-center gap-2">
+                        <Button
+                            size="sm"
+                            :icon="Check"
+                            @click="resolveProblem(problem)"
+                        >
+                            {{ t('moderation.problemResolve') }}
+                        </Button>
+                        <Button
+                            v-if="problem.page_url"
+                            :as="Link"
+                            :href="problem.page_url"
+                            variant="ghost"
+                            size="sm"
+                            :icon="ExternalLink"
+                        >
+                            {{ t('moderation.viewInContext') }}
+                        </Button>
+                    </div>
+                </li>
+            </ul>
+        </section>
+
         <ul v-if="props.reports.length" class="flex flex-col gap-4">
             <li
                 v-for="report in props.reports"
@@ -330,7 +425,7 @@ function suspend(): void {
             </li>
         </ul>
         <EmptyState
-            v-else
+            v-else-if="!props.problemReports.length"
             :icon="ShieldCheck"
             :title="t('moderation.noReportsTitle')"
             :body="t('moderation.noReports')"

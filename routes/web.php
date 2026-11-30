@@ -26,6 +26,7 @@ use App\Http\Controllers\FriendshipController;
 use App\Http\Controllers\LeafletController;
 use App\Http\Controllers\LeafletResponseController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\Moderation\ProblemReportController as ModerationProblemReportController;
 use App\Http\Controllers\Moderation\ReportController as ModerationReportController;
 use App\Http\Controllers\Moderation\StaffConversationController;
 use App\Http\Controllers\NotificationController;
@@ -33,6 +34,7 @@ use App\Http\Controllers\OrganizerController;
 use App\Http\Controllers\OrganizerFollowController;
 use App\Http\Controllers\OrganizerSpokespersonController;
 use App\Http\Controllers\PictureController;
+use App\Http\Controllers\ProblemReportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\ReactionController;
@@ -169,6 +171,7 @@ Route::middleware('auth')->group(function () {
     require __DIR__.'/settings.php';
 
     Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
+    Route::post('/problem-reports', [ProblemReportController::class, 'store'])->middleware('throttle:10,60')->name('problem-reports.store');
 
     // Reachable only while impersonating (see RestrictImpersonatedRequests) —
     // the acting guard user at that point is the impersonated member, not an
@@ -183,6 +186,7 @@ Route::middleware('auth')->group(function () {
     Route::middleware('staff')->prefix('moderation')->name('moderation.')->group(function () {
         Route::get('/reports', [ModerationReportController::class, 'index'])->name('reports.index');
         Route::patch('/reports/{report}', [ModerationReportController::class, 'update'])->name('reports.update');
+        Route::patch('/problem-reports/{problemReport}', [ModerationProblemReportController::class, 'update'])->name('problem-reports.update');
         Route::post('/users/{user}/message', [StaffConversationController::class, 'store'])->name('users.message');
     });
 

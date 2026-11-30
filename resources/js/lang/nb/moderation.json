@@ -36,5 +36,10 @@
     "dismissed": "Rapporten er avvist.",
     "deleteTitle": "Slette dette: {type}?",
     "deleteBody": "Det forsvinner for godt, og rapporten lukkes.",
-    "noReportsTitle": "Ingenting å se på"
+    "noReportsTitle": "Ingenting å se på",
+    "problemsTitle": "Problemer testerne har meldt fra om",
+    "problemFrom": "{name}, {ago}",
+    "problemPage": "På {page}",
+    "problemResolve": "Merk som håndtert",
+    "problemResolved": "Merket som håndtert"
 }

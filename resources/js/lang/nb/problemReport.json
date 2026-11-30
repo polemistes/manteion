@@ -1,0 +1,10 @@
+{
+    "title": "Meld fra om et problem",
+    "description": "Hva gikk galt, eller hva var forvirrende? Siden du er på og navnet på nettleseren og systemet ditt sendes med.",
+    "label": "Hva skjedde?",
+    "placeholder": "Jeg trykket på … og ventet …, men …",
+    "send": "Send",
+    "sent": "Takk! Meldingen er sendt.",
+    "empty": "Skriv noen ord om hva som skjedde.",
+    "menu": "Meld fra om et problem"
+}

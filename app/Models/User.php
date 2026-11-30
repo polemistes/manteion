@@ -170,7 +170,7 @@ class User extends Authenticatable
         $adminEmail = [];
 
         foreach (AdminAlert::cases() as $kind) {
-            $adminEmail[$kind->value] = (bool) ($storedAdmin[$kind->value] ?? false);
+            $adminEmail[$kind->value] = (bool) ($storedAdmin[$kind->value] ?? $kind->enabledByDefault());
         }
 
         return [

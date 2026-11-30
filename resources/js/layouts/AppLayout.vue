@@ -9,6 +9,7 @@ import ImpersonationBanner from '@/components/ImpersonationBanner.vue';
 import ReportDialog from '@/components/ReportDialog.vue';
 import AlphaNotice from '@/components/shell/AlphaNotice.vue';
 import AppPushSheet from '@/components/shell/AppPushSheet.vue';
+import ProblemReportDialog from '@/components/shell/ProblemReportDialog.vue';
 import TestTag from '@/components/shell/TestTag.vue';
 import { rememberTab, useNavigation } from '@/components/shell/useNavigation';
 import StaffDeleteDialog from '@/components/StaffDeleteDialog.vue';
@@ -368,6 +369,7 @@ onIncomingMessage((message) => {
         <Toaster />
         <CallOverlay v-if="page.props.auth.user" />
         <AppPushSheet v-if="page.props.auth.user" />
+        <ProblemReportDialog v-if="page.props.auth.user" />
         <ConfirmDialog />
         <StaffDeleteDialog />
         <ReportDialog />

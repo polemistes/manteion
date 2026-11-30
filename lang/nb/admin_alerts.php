@@ -46,4 +46,9 @@ return [
         'lines' => [':reporter rapporterte :what.', 'Grunn: :reason'],
     ],
 
+    'problem_reported' => [
+        'subject' => ':reporter meldte fra om et problem',
+        'lines' => [':reporter meldte fra om et problem på :page (:device):', ':body'],
+    ],
+
 ];

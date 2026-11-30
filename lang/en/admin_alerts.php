@@ -46,4 +46,9 @@ return [
         'lines' => [':reporter reported a :what.', 'Reason: :reason'],
     ],
 
+    'problem_reported' => [
+        'subject' => ':reporter reported a problem',
+        'lines' => [':reporter reported a problem on :page (:device):', ':body'],
+    ],
+
 ];

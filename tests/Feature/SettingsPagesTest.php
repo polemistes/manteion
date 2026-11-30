@@ -106,6 +106,7 @@ test('the notifications page gets the effective settings, the categories in disp
                     'event_created' => false,
                     'leaflet_published' => false,
                     'report_filed' => false,
+                    'problem_reported' => true,
                 ],
             ])
             ->where('categories', [

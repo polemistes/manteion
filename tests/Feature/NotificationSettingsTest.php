@@ -56,6 +56,7 @@ test('a user who never changed anything gets the complete default settings', fun
             'event_created' => false,
             'leaflet_published' => false,
             'report_filed' => false,
+            'problem_reported' => true,
         ],
     ]);
     expect($user->wantsPush(NotificationCategory::DirectMessages))->toBeTrue();

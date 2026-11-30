@@ -36,5 +36,10 @@
     "dismissed": "Report dismissed.",
     "deleteTitle": "Delete this {type}?",
     "deleteBody": "It goes for good, and the report is closed.",
-    "noReportsTitle": "Nothing to look at"
+    "noReportsTitle": "Nothing to look at",
+    "problemsTitle": "Problems reported by testers",
+    "problemFrom": "{name}, {ago}",
+    "problemPage": "On {page}",
+    "problemResolve": "Mark as dealt with",
+    "problemResolved": "Marked as dealt with"
 }

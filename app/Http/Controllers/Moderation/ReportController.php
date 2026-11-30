@@ -9,6 +9,7 @@ use App\Models\EventComment;
 use App\Models\Leaflet;
 use App\Models\LeafletResponse;
 use App\Models\Message;
+use App\Models\ProblemReport;
 use App\Models\Report;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +49,24 @@ class ReportController extends Controller
             ])
             ->values();
 
+        // What testers say went wrong, newest first; few enough not to page.
+        $problemReports = ProblemReport::query()
+            ->open()
+            ->with('user')
+            ->latest()
+            ->limit(50)
+            ->get()
+            ->map(fn (ProblemReport $problem) => [
+                'id' => $problem->id,
+                'body' => $problem->body,
+                'page_url' => $problem->page_url,
+                'device' => $problem->device,
+                'created_at' => $problem->created_at->toIso8601String(),
+                'reporter' => $this->summarizeUser($problem->user),
+            ]);
+
         return Inertia::render('moderation/Index', [
+            'problemReports' => $problemReports,
             'reports' => $summaries,
             'pagination' => [
                 'current_page' => $reports->currentPage(),
