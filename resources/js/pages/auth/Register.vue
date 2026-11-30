@@ -2,8 +2,10 @@
 import { Form, Head, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import FieldError from '@/components/FieldError.vue';
 import PasswordField from '@/components/PasswordField.vue';
 import Button from '@/components/ui/Button.vue';
+import Checkbox from '@/components/ui/Checkbox.vue';
 import TextField from '@/components/ui/TextField.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
 import { login } from '@/routes';
@@ -17,6 +19,7 @@ const { t } = useI18n();
 const name = ref('');
 const username = ref('');
 const email = ref('');
+const acceptsTestTerms = ref(false);
 </script>
 
 <template>
@@ -75,6 +78,22 @@ const email = ref('');
             autocomplete="new-password"
             required
         />
+        <!-- Asked where people commit: the site looks finished, and it is
+             not (stored as users.accepted_test_terms_at). -->
+        <div>
+            <label
+                class="flex cursor-pointer items-start gap-3 text-label text-ink"
+            >
+                <Checkbox
+                    v-model="acceptsTestTerms"
+                    name="accepts_test_terms"
+                    value="1"
+                    class="mt-px"
+                />
+                {{ t('auth.register.acceptsTestTerms') }}
+            </label>
+            <FieldError :message="errors.accepts_test_terms" />
+        </div>
         <Button
             type="submit"
             variant="primary"

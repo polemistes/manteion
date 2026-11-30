@@ -35,6 +35,7 @@ test('validation errors come back in norwegian when the locale is nb', function 
         'email' => 'new-person@example.com',
         'password' => 'password',
         'password_confirmation' => 'password',
+        'accepts_test_terms' => '1',
     ]);
 
     $response->assertInvalid(['username']);

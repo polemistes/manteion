@@ -38,6 +38,7 @@ use NotificationChannels\WebPush\PushSubscription as WebPushSubscription;
  * @property string $username
  * @property string $email
  * @property Carbon|null $email_verified_at
+ * @property Carbon|null $accepted_test_terms_at
  * @property string $password
  * @property UserRole $role
  * @property bool $allow_public_follow
@@ -61,7 +62,7 @@ use NotificationChannels\WebPush\PushSubscription as WebPushSubscription;
  * @property Carbon|null $updated_at
  * @property-read string|null $avatar_url
  */
-#[Fillable(['name', 'username', 'email', 'password', 'role', 'allow_public_follow', 'show_friends_list', 'appear_in_friends_lists', 'searchable', 'share_typing', 'share_read_receipts', 'notification_settings', 'avatar_path', 'bio', 'locale', 'timezone', 'theme_mode', 'theme_style', 'suspended_at', 'suspended_reason', 'suspended_by'])]
+#[Fillable(['name', 'username', 'email', 'password', 'accepted_test_terms_at', 'role', 'allow_public_follow', 'show_friends_list', 'appear_in_friends_lists', 'searchable', 'share_typing', 'share_read_receipts', 'notification_settings', 'avatar_path', 'bio', 'locale', 'timezone', 'theme_mode', 'theme_style', 'suspended_at', 'suspended_reason', 'suspended_by'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -102,6 +103,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'accepted_test_terms_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
             'allow_public_follow' => 'boolean',
