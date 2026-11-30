@@ -60,6 +60,17 @@ test('the manifest makes the app installable, with icons of the sizes it claims'
     }
 });
 
+/**
+ * Both pages are shown when the site cannot be reached, which may be the
+ * reader's connection or the home server being down: they must say so.
+ */
+test('the offline pages say the test server may be down', function (string $path) {
+    $html = file_get_contents(base_path($path));
+
+    expect($html)->toContain('the test server is down')
+        ->and($html)->toContain('testserveren nede');
+})->with(['public/offline.html', 'resources/native-shell/index.html']);
+
 test('the service worker finds its offline page and notification icons', function () {
     $worker = file_get_contents(public_path('sw.js'));
 
