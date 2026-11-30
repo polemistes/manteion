@@ -76,7 +76,10 @@ class HandleInertiaRequests extends Middleware
             // both write the same.
             'now' => now()->toIso8601String(),
             'impersonating' => $request->session()->has('impersonator_id'),
-            'alphaNoticeDismissed' => $request->cookie('alpha_notice_dismissed') === '1',
+            // The test-version notice: the browser remembers a dismissal
+            // for 30 days in a cookie holding the phase it was dismissed in.
+            'testPhase' => config('app.test_phase'),
+            'alphaNoticeDismissed' => $request->cookie('alpha_notice_dismissed') === config('app.test_phase'),
         ];
     }
 

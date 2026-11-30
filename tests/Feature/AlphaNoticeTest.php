@@ -15,7 +15,19 @@ test('a dismissed alpha notice stays hidden on the server-rendered page', functi
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->withUnencryptedCookie('alpha_notice_dismissed', '1')
+        ->withUnencryptedCookie('alpha_notice_dismissed', config('app.test_phase'))
         ->get('/events')
         ->assertInertia(fn (Assert $page) => $page->where('alphaNoticeDismissed', true));
+});
+
+test('a notice dismissed in an earlier test phase shows again', function () {
+    config(['app.test_phase' => '2']);
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->withUnencryptedCookie('alpha_notice_dismissed', '1')
+        ->get('/events')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('testPhase', '2')
+            ->where('alphaNoticeDismissed', false));
 });

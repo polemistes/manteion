@@ -46,6 +46,8 @@ declare module '@inertiajs/core' {
             /** The server's clock, for relative times during hydration. */
             now: string;
             impersonating: boolean;
+            /** The test phase; a notice dismissed in an earlier one shows again. */
+            testPhase: string;
             alphaNoticeDismissed: boolean;
             [key: string]: unknown;
         };

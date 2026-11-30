@@ -9,7 +9,9 @@ import { alphaNoticeDismissed as dismissed } from './alphaNoticeState';
 /**
  * The alpha-test notice: a strip under the top bar on phones and tablets, a
  * card in the sidebar on desktop. Dismissing it sets a cookie, so the server
- * renders the next page without it (no flash on load).
+ * renders the next page without it (no flash on load). The cookie holds the
+ * test phase and lasts 30 days: the notice comes back after that, and at
+ * once when the phase is raised (config app.test_phase).
  */
 const props = withDefaults(defineProps<{ variant?: 'strip' | 'card' }>(), {
     variant: 'strip',
@@ -24,8 +26,7 @@ const visible = computed(
 
 function dismiss(): void {
     dismissed.value = true;
-    document.cookie =
-        'alpha_notice_dismissed=1; max-age=31536000; path=/; samesite=lax';
+    document.cookie = `alpha_notice_dismissed=${encodeURIComponent(page.props.testPhase)}; max-age=2592000; path=/; samesite=lax`;
 }
 </script>
 

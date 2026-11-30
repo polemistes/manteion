@@ -17,6 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Test Phase
+    |--------------------------------------------------------------------------
+    |
+    | Dismissing the test-version notice holds for 30 days and for this phase
+    | only. Raise it (after a database reset, say) to show the notice to
+    | everyone again.
+    |
+    */
+
+    'test_phase' => (string) env('TEST_PHASE', '2'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
