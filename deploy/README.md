@@ -18,7 +18,7 @@ The data is one SQLite file and a folder of uploaded pictures:
   storage/                     uploads (app/public), logs, Laravel's caches; shared by all releases
   database/manteion.sqlite     the database
   backups/<date>/              nightly: the database and the uploads, two weeks
-  backups/before-deploy/       the database as it was before each of the last ten deploys
+  backups/before-deploy/       the database before each of the last ten deploys, at most two weeks old
   manteion.env                 the settings (never in git)
 ```
 

@@ -17,6 +17,9 @@ sqlite3 "$DB_FILE" ".backup '$DEST/manteion.sqlite'"
 rsync -a --delete "$BASE/storage/app/public/" "$DEST/uploads/"
 rsync -a --delete "$BASE/storage/app/private/" "$DEST/private/"
 
-# Keep the last 14 days (the copies taken before deploys are kept apart).
+# Keep the last 14 days. The copies taken before deploys (deploy.sh keeps
+# the last ten) go after 14 days too: the privacy notice promises that a
+# deleted account has left every copy within two weeks.
 find "$BASE/backups" -maxdepth 1 -mindepth 1 -type d -name '20*' -mtime +14 -exec rm -rf {} +
+find "$BASE/backups/before-deploy" -maxdepth 1 -name '*.sqlite' -mtime +14 -delete 2>/dev/null || true
 echo "Backup written to $DEST"
