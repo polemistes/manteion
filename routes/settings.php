@@ -3,6 +3,7 @@
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\Settings\AccountController;
 use App\Http\Controllers\Settings\AppearanceController;
+use App\Http\Controllers\Settings\DataExportController;
 use App\Http\Controllers\Settings\NotificationController;
 use App\Http\Controllers\Settings\OrganizerController as OrganizerSettingsController;
 use App\Http\Controllers\Settings\PrivacyController;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
 Route::get('/settings/account', [AccountController::class, 'edit'])->name('settings.account');
+Route::get('/settings/account/export', DataExportController::class)->middleware('throttle:3,10')->name('settings.account.export');
 Route::get('/settings/privacy', [PrivacyController::class, 'edit'])->name('settings.privacy');
 Route::put('/settings/privacy', [PrivacyController::class, 'update'])->name('settings.privacy.update');
 Route::get('/settings/notifications', [NotificationController::class, 'edit'])->name('settings.notifications');

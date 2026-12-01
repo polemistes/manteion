@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form, router } from '@inertiajs/vue3';
-import { CircleCheck, KeyRound } from '@lucide/vue';
+import { CircleCheck, Download, KeyRound } from '@lucide/vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import FieldError from '@/components/FieldError.vue';
@@ -21,12 +21,13 @@ import TextArea from '@/components/ui/TextArea.vue';
 import TextField from '@/components/ui/TextField.vue';
 import { toast } from '@/lib/toast';
 import { destroy as destroyAccount } from '@/routes/profile';
+import { exportMethod as exportData } from '@/routes/settings/account';
 import { update as updatePassword } from '@/routes/user-password';
 import { update as updateProfile } from '@/routes/user-profile-information';
 
 /**
  * Who you are on Manteion (photo, name, username, email, a few words), the
- * password, and leaving for good.
+ * password, a copy of your data, and leaving for good.
  */
 const props = defineProps<{
     user: {
@@ -234,6 +235,21 @@ function deleteAccount(): void {
                     </Button>
                 </div>
             </Form>
+        </SettingsGroup>
+
+        <SettingsGroup :label="t('settings.account.yourData')" :flush="false">
+            <p class="text-body text-ink">
+                {{ t('settings.account.exportBody') }}
+            </p>
+            <!-- A plain link: the browser downloads the zip itself. -->
+            <Button
+                as="a"
+                :href="exportData().url"
+                :icon="Download"
+                class="mt-4"
+            >
+                {{ t('settings.account.export') }}
+            </Button>
         </SettingsGroup>
 
         <SettingsGroup :label="t('settings.account.leave')" :flush="false">
