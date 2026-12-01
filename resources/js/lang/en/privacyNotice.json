@@ -1,0 +1,72 @@
+{
+    "title": "Privacy notice",
+    "updated": "Last updated {date}.",
+    "lede": "How Manteion handles your personal data. Manteion is an early test version run by a private person, and this notice describes how it works today.",
+    "link": "Privacy notice",
+    "controller": {
+        "heading": "Who is responsible",
+        "who": "Manteion is run by {name}, who is the data controller for the personal data in it.",
+        "contact": "Questions and requests about your data: {email}. Signed in, you can also use “Report a problem” in Settings."
+    },
+    "stored": {
+        "heading": "What is stored",
+        "account": "Your account: name, username, email address, password (only as a one-way hash), profile picture and bio, language, time zone, your settings, and when you accepted the test terms.",
+        "content": "What you create and share: events, invitations and answers, comments, leaflets and responses, messages, pictures, reactions, contact groups, friendships and follows, and the organizers you speak for.",
+        "places": "Places: the addresses and map points you give events. When you use “Near me”, your position is sent with that search to sort the events; it is not saved with your account.",
+        "devices": "Devices: for each session you are signed in, its IP address and browser; for push notifications, each device’s push address and a short device label.",
+        "reports": "Reports: content you report, and problems you report, with the page you were on and a short device label.",
+        "logs": "Logs: the web server records each request (IP address, time, the address asked for and the browser), and the app records errors."
+    },
+    "purposes": {
+        "heading": "Why, and on what legal basis",
+        "service": "To give you the service you signed up for: your account, sharing with the people you choose, and notifications (GDPR article 6(1)(b), a contract with you).",
+        "security": "To keep the service secure and working, find errors and deal with abuse: logs, reports and moderation (article 6(1)(f), legitimate interests).",
+        "nothingElse": "Nothing else: no advertising, no tracking, no profiling, and nothing is sold or shared for others’ purposes."
+    },
+    "access": {
+        "heading": "Who can see it",
+        "users": "Other users see what you share with them, as your privacy settings and each event’s visibility allow.",
+        "moderators": "Moderators see content that has been reported, and can delete it and suspend accounts.",
+        "administrators": "Administrators can manage accounts and, to investigate a problem or abuse, view the service as a particular user, which includes that user’s private messages.",
+        "alerts": "Administrators can be emailed about activity, such as new accounts (with name, username and email address), reports and problem reports, but never the text of messages."
+    },
+    "services": {
+        "heading": "Services outside Manteion",
+        "intro": "Some things go through other companies’ services:",
+        "resend": "Resend (USA) sends Manteion’s emails, such as password resets. It receives your email address and the content of the email.",
+        "fcm": "Google Firebase Cloud Messaging (USA) delivers notifications to the Android app. It receives a device token and the content of the notification.",
+        "webPush": "In a browser, notifications go through your browser’s push service (from Google, Mozilla or Apple, for example). The content is encrypted so that only your browser can read it.",
+        "osm": "Maps and place search load directly from OpenStreetMap’s servers (the OpenStreetMap Foundation, UK), which see your IP address and the area you look at or search for.",
+        "stun": "For calls, your device asks a Google server for its public IP address. Calls then go directly between the two devices, so the person you call can also see your IP address.",
+        "github": "The Android app is downloaded from GitHub (USA), and the app and its download page ask GitHub for the newest version. GitHub sees your IP address.",
+        "fetching": "When you add a link to a leaflet or import a Facebook event, Manteion’s server fetches that page. The site sees the server, not you.",
+        "transfers": "Transfers to the USA rely on the safeguards these companies offer, such as the EU–US Data Privacy Framework or standard contractual clauses."
+    },
+    "retention": {
+        "heading": "Where it is kept, and for how long",
+        "where": "Everything is stored on a server in a private home in Norway.",
+        "account": "Your account and what you created are kept until you delete your account. Deleting it removes your profile and everything you created, messages and pictures included.",
+        "backups": "Backup copies are kept for 14 days, so deleted data has left every copy within two weeks.",
+        "sessions": "Sessions are deleted when they expire. App logs are kept for 14 days; the web server’s logs are rotated and deleted automatically.",
+        "test": "This is a test version: data may also be deleted at any time, for example when the database is reset."
+    },
+    "cookies": {
+        "heading": "Cookies",
+        "cookies": "Manteion only uses the cookies it needs to work: one that keeps you signed in, one that protects forms against forgery, one that remembers you when you tick “Remember me”, and one that remembers that you hid the test notice. There are no cookies for analytics or advertising.",
+        "storage": "Your browser’s local storage also keeps a few small preferences on your device, such as whether notification sounds are on."
+    },
+    "rights": {
+        "heading": "Your rights",
+        "intro": "Under the GDPR you have the right to:",
+        "access": "see the personal data stored about you and get a copy of it (“Download my data” under Settings, Account);",
+        "rectify": "have it corrected (most of it you can edit yourself in Settings);",
+        "erase": "have it deleted (“Delete account” under Settings, Account);",
+        "object": "object to processing based on legitimate interests, and ask for processing to be restricted;",
+        "complain": "complain to the Norwegian Data Protection Authority, Datatilsynet ({link}).",
+        "contact": "For anything else, write to {email}. You will get an answer within a month."
+    },
+    "changes": {
+        "heading": "Changes",
+        "body": "Manteion is changing quickly, and this notice will change with it. The date at the top shows when it was last updated."
+    }
+}

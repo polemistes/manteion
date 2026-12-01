@@ -30,6 +30,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Privacy Notice
+    |--------------------------------------------------------------------------
+    |
+    | The data controller the privacy notice names, with the address for
+    | questions and requests, and the day the notice last changed (raise it
+    | whenever its text changes).
+    |
+    */
+
+    'privacy' => [
+        'controller' => env('PRIVACY_CONTROLLER', 'Robert Emil Berge'),
+        'email' => env('PRIVACY_EMAIL', 'develop@robertemilberge.no'),
+        'updated' => '2026-12-01',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

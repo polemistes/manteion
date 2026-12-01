@@ -15,6 +15,7 @@ import Button from '@/components/ui/Button.vue';
 import Mark from '@/components/ui/Mark.vue';
 import { isNativeShell } from '@/pwa/platform';
 import { login, register } from '@/routes';
+import { privacyNotice } from '@/routes';
 import { android as androidApp } from '@/routes/app';
 
 /** The front door for someone not signed in. */
@@ -167,6 +168,14 @@ const features = computed(() => [
                     </li>
                 </ul>
             </main>
+
+            <footer class="text-meta text-ink-muted">
+                <Link
+                    :href="privacyNotice().url"
+                    class="underline underline-offset-4"
+                    >{{ t('privacyNotice.link') }}</Link
+                >
+            </footer>
         </div>
     </div>
 </template>

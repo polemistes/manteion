@@ -58,6 +58,11 @@ Route::put('/locale', [LocaleController::class, 'update'])->name('locale.update'
 // The Android app: what it does and how to install it, for everyone.
 // (Not /app: Apache hands /app/ to Reverb.)
 Route::get('/android', fn () => Inertia::render('app/Android'))->name('app.android');
+Route::get('/privacy', fn () => Inertia::render('PrivacyNotice', [
+    'controller' => config('app.privacy.controller'),
+    'email' => config('app.privacy.email'),
+    'updated' => config('app.privacy.updated'),
+]))->name('privacy-notice');
 Route::get('/.well-known/assetlinks.json', AndroidAssetLinksController::class)->name('android.asset-links');
 
 // Password reset (replaces Fortify's own, disabled in config/fortify.php —

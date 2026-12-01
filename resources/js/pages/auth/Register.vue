@@ -8,7 +8,7 @@ import Button from '@/components/ui/Button.vue';
 import Checkbox from '@/components/ui/Checkbox.vue';
 import TextField from '@/components/ui/TextField.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
-import { login } from '@/routes';
+import { login, privacyNotice } from '@/routes';
 import { store } from '@/routes/register';
 
 defineOptions({ layout: GuestLayout });
@@ -93,6 +93,23 @@ const acceptsTestTerms = ref(false);
                 {{ t('auth.register.acceptsTestTerms') }}
             </label>
             <FieldError :message="errors.accepts_test_terms" />
+            <i18n-t
+                keypath="auth.register.privacy"
+                tag="p"
+                scope="global"
+                class="mt-3 text-meta text-ink-muted"
+            >
+                <template #link>
+                    <!-- A new tab, so what is typed here stays. -->
+                    <a
+                        :href="privacyNotice().url"
+                        target="_blank"
+                        rel="noopener"
+                        class="font-semibold text-ink underline underline-offset-2"
+                        >{{ t('privacyNotice.link') }}</a
+                    >
+                </template>
+            </i18n-t>
         </div>
         <Button
             type="submit"

@@ -183,6 +183,10 @@ export function useDates() {
     const dateTime = (value: string | Date) =>
         format(value, { dateStyle: 'medium', timeStyle: 'short' });
 
+    /** "1 December 2026" / "1. desember 2026" */
+    const fullDate = (value: string | Date) =>
+        format(value, { day: 'numeric', month: 'long', year: 'numeric' });
+
     /** "October 2026" */
     const monthYear = (value: string | Date) =>
         format(value, { month: 'long', year: 'numeric' });
@@ -456,6 +460,7 @@ export function useDates() {
         shortDate,
         longDate,
         dateTime,
+        fullDate,
         monthYear,
         monthName,
         dayMonth,

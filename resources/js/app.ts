@@ -21,7 +21,10 @@ createInertiaApp({
         color: '#4B5563',
     },
     layout: (name) =>
-        name === 'Welcome' || name.startsWith('auth/') || name === 'app/Android'
+        name === 'Welcome' ||
+        name === 'PrivacyNotice' ||
+        name.startsWith('auth/') ||
+        name === 'app/Android'
             ? null
             : AppLayout,
     withApp(app, { page, ssr }) {

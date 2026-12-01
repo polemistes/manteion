@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { useI18n } from 'vue-i18n';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import AlphaNotice from '@/components/shell/AlphaNotice.vue';
 import TestTag from '@/components/shell/TestTag.vue';
 import Mark from '@/components/ui/Mark.vue';
 import Toaster from '@/components/ui/Toaster.vue';
-import { home } from '@/routes';
+import { home, privacyNotice } from '@/routes';
 
 /** Sign-in, registration and password pages: one calm card on paper. */
+const { t } = useI18n();
 </script>
 
 <template>
@@ -35,6 +37,12 @@ import { home } from '@/routes';
             <div class="rounded-xl border border-line bg-surface p-5 sm:p-7">
                 <slot />
             </div>
+
+            <Link
+                :href="privacyNotice().url"
+                class="self-center text-meta text-ink-muted underline underline-offset-4"
+                >{{ t('privacyNotice.link') }}</Link
+            >
         </div>
         <Toaster />
     </div>

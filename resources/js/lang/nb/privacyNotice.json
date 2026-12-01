@@ -1,0 +1,72 @@
+{
+    "title": "Personvernerklæring",
+    "updated": "Sist oppdatert {date}.",
+    "lede": "Slik behandler Manteion personopplysningene dine. Manteion er en tidlig testversjon drevet av en privatperson, og denne erklæringen beskriver hvordan den virker i dag.",
+    "link": "Personvernerklæring",
+    "controller": {
+        "heading": "Hvem som er ansvarlig",
+        "who": "Manteion drives av {name}, som er behandlingsansvarlig for personopplysningene i tjenesten.",
+        "contact": "Spørsmål og forespørsler om opplysningene dine: {email}. Når du er logget inn, kan du også bruke «Meld fra om et problem» i Innstillinger."
+    },
+    "stored": {
+        "heading": "Hva som lagres",
+        "account": "Kontoen din: navn, brukernavn, e-postadresse, passord (bare som en enveis hash), profilbilde og bio, språk, tidssone, innstillingene dine, og når du godtok testvilkårene.",
+        "content": "Det du lager og deler: arrangementer, invitasjoner og svar, kommentarer, flyveblad og svar på dem, meldinger, bilder, reaksjoner, kontaktgrupper, vennskap og følginger, og arrangørene du er talsperson for.",
+        "places": "Steder: adressene og kartpunktene du gir arrangementer. Når du bruker «Nær meg», sendes posisjonen din med søket for å sortere arrangementene; den lagres ikke på kontoen din.",
+        "devices": "Enheter: for hver økt du er logget inn, IP-adressen og nettleseren; for pushvarsler, hver enhets push-adresse og en kort enhetsbetegnelse.",
+        "reports": "Rapporter: innhold du rapporterer, og problemer du melder fra om, med siden du var på og en kort enhetsbetegnelse.",
+        "logs": "Logger: webserveren registrerer hver forespørsel (IP-adresse, tidspunkt, adressen som ble bedt om og nettleseren), og appen registrerer feil."
+    },
+    "purposes": {
+        "heading": "Hvorfor, og med hvilket rettslig grunnlag",
+        "service": "For å gi deg tjenesten du har meldt deg på: kontoen din, deling med dem du velger, og varsler (personvernforordningen artikkel 6 nr. 1 bokstav b, avtale med deg).",
+        "security": "For å holde tjenesten sikker og i drift, finne feil og håndtere misbruk: logger, rapporter og moderering (artikkel 6 nr. 1 bokstav f, berettiget interesse).",
+        "nothingElse": "Ingenting annet: ingen reklame, ingen sporing, ingen profilering, og ingenting selges eller deles for andres formål."
+    },
+    "access": {
+        "heading": "Hvem som kan se dem",
+        "users": "Andre brukere ser det du deler med dem, slik personverninnstillingene dine og hvert arrangements synlighet tillater.",
+        "moderators": "Moderatorer ser innhold som er rapportert, og kan slette det og stenge kontoer.",
+        "administrators": "Administratorer kan administrere kontoer og, for å undersøke et problem eller misbruk, se tjenesten som en bestemt bruker, noe som omfatter brukerens private meldinger.",
+        "alerts": "Administratorer kan få e-post om aktivitet, som nye kontoer (med navn, brukernavn og e-postadresse), rapporter og problemmeldinger, men aldri teksten i meldinger."
+    },
+    "services": {
+        "heading": "Tjenester utenfor Manteion",
+        "intro": "Noe går gjennom andre selskapers tjenester:",
+        "resend": "Resend (USA) sender e-postene fra Manteion, som tilbakestilling av passord. Selskapet mottar e-postadressen din og innholdet i e-posten.",
+        "fcm": "Google Firebase Cloud Messaging (USA) leverer varsler til Android-appen. Tjenesten mottar en enhetsnøkkel og innholdet i varselet.",
+        "webPush": "I en nettleser går varsler gjennom nettleserens pushtjeneste (for eksempel fra Google, Mozilla eller Apple). Innholdet er kryptert slik at bare nettleseren din kan lese det.",
+        "osm": "Kart og stedssøk lastes rett fra OpenStreetMaps servere (OpenStreetMap Foundation, Storbritannia), som ser IP-adressen din og området du ser på eller søker etter.",
+        "stun": "Ved samtaler spør enheten din en server hos Google om sin offentlige IP-adresse. Samtalen går så direkte mellom de to enhetene, så den du ringer kan også se IP-adressen din.",
+        "github": "Android-appen lastes ned fra GitHub (USA), og appen og nedlastingssiden spør GitHub om nyeste versjon. GitHub ser IP-adressen din.",
+        "fetching": "Når du legger en lenke i et flyveblad eller importerer et Facebook-arrangement, henter Manteions server den siden. Nettstedet ser serveren, ikke deg.",
+        "transfers": "Overføringer til USA bygger på garantiene disse selskapene tilbyr, som EU–US Data Privacy Framework eller EUs standard personvernbestemmelser."
+    },
+    "retention": {
+        "heading": "Hvor de lagres, og hvor lenge",
+        "where": "Alt lagres på en server i et privat hjem i Norge.",
+        "account": "Kontoen din og det du har laget beholdes til du sletter kontoen. Sletter du den, fjernes profilen og alt du har laget, også meldinger og bilder.",
+        "backups": "Sikkerhetskopier beholdes i 14 dager, så slettede opplysninger er borte fra alle kopier innen to uker.",
+        "sessions": "Økter slettes når de utløper. Appens logger beholdes i 14 dager; webserverens logger roteres og slettes automatisk.",
+        "test": "Dette er en testversjon: opplysninger kan også bli slettet når som helst, for eksempel når databasen nullstilles."
+    },
+    "cookies": {
+        "heading": "Informasjonskapsler",
+        "cookies": "Manteion bruker bare informasjonskapslene den trenger for å virke: én som holder deg innlogget, én som beskytter skjemaer mot forfalskning, én som husker deg når du krysser av for «Husk meg», og én som husker at du skjulte testvarselet. Det finnes ingen informasjonskapsler for analyse eller reklame.",
+        "storage": "Nettleserens lokale lagring tar også vare på noen små innstillinger på enheten din, for eksempel om varsellyder er på."
+    },
+    "rights": {
+        "heading": "Rettighetene dine",
+        "intro": "Etter personvernforordningen har du rett til å:",
+        "access": "se personopplysningene som er lagret om deg, og få en kopi av dem («Last ned dataene mine» under Innstillinger, Konto);",
+        "rectify": "få dem rettet (det meste kan du endre selv i Innstillinger);",
+        "erase": "få dem slettet («Slett konto» under Innstillinger, Konto);",
+        "object": "protestere mot behandling som bygger på berettiget interesse, og be om at behandlingen begrenses;",
+        "complain": "klage til Datatilsynet ({link}).",
+        "contact": "For alt annet, skriv til {email}. Du får svar innen en måned."
+    },
+    "changes": {
+        "heading": "Endringer",
+        "body": "Manteion endrer seg raskt, og denne erklæringen vil endre seg med den. Datoen øverst viser når den sist ble oppdatert."
+    }
+}

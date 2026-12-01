@@ -5,13 +5,14 @@ import {
     Flag,
     LogOut,
     MessageSquareWarning,
+    ScrollText,
     Users,
 } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { openProblemReport } from '@/components/shell/problemReportState';
 import Avatar from '@/components/ui/Avatar.vue';
-import { logout } from '@/routes';
+import { logout, privacyNotice } from '@/routes';
 import { index as adminUsersIndex } from '@/routes/admin/users';
 import { index as moderationReportsIndex } from '@/routes/moderation/reports';
 import { show as usersShow } from '@/routes/users';
@@ -137,6 +138,13 @@ const staffLinks = computed(() => {
             {{ t('problemReport.menu') }}
         </button>
         <Link
+            :href="privacyNotice().url"
+            class="flex h-11 items-center gap-3 rounded-md px-3 text-label font-medium text-ink-muted transition-colors duration-120 hover:bg-surface-2 hover:text-ink"
+        >
+            <ScrollText :size="20" :stroke-width="1.75" aria-hidden="true" />
+            {{ t('privacyNotice.title') }}
+        </Link>
+        <Link
             :href="logout()"
             as="button"
             class="flex h-11 items-center gap-3 rounded-md px-3 text-left text-label font-medium text-ink-muted transition-colors duration-120 hover:bg-surface-2 hover:text-ink"
@@ -252,6 +260,30 @@ const staffLinks = computed(() => {
                     t('problemReport.menu')
                 }}</span>
             </button>
+            <Link
+                :href="privacyNotice().url"
+                class="relative flex min-h-14 w-full items-center gap-3.5 px-4 text-left transition-colors duration-120 hover:bg-surface-2/55"
+            >
+                <span
+                    class="pointer-events-none absolute top-0 right-0 left-[52px] h-px bg-line"
+                    aria-hidden="true"
+                />
+                <ScrollText
+                    :size="20"
+                    :stroke-width="1.75"
+                    class="shrink-0 text-ink-muted"
+                    aria-hidden="true"
+                />
+                <span class="min-w-0 flex-1 font-medium text-ink">{{
+                    t('privacyNotice.title')
+                }}</span>
+                <ChevronRight
+                    :size="18"
+                    :stroke-width="1.75"
+                    class="shrink-0 text-ink-subtle"
+                    aria-hidden="true"
+                />
+            </Link>
         </div>
 
         <div class="overflow-hidden rounded-lg border border-line bg-surface">
