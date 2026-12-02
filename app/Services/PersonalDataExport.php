@@ -188,7 +188,7 @@ class PersonalDataExport
      */
     private function eventsHosted(): array
     {
-        return Event::query()->where('user_id', $this->user->id)->with('images')->oldest()->get()
+        return array_values(Event::query()->where('user_id', $this->user->id)->with('images')->oldest()->get()
             ->map(fn (Event $event) => [
                 'id' => $event->id,
                 'name' => $event->name,
@@ -207,7 +207,7 @@ class PersonalDataExport
                 'pictures' => $event->images->values()->map(fn (EventImage $image, int $index) => $this->file(
                     ImageProcessor::PRIVATE_DISK, $image->path, "files/events/{$event->id}/".($index + 1),
                 ))->all(),
-            ])->values()->all();
+            ])->all());
     }
 
     /**
@@ -215,7 +215,7 @@ class PersonalDataExport
      */
     private function eventAnswers(): array
     {
-        return EventAttendee::query()->where('user_id', $this->user->id)->with('event')->oldest()->get()
+        return array_values(EventAttendee::query()->where('user_id', $this->user->id)->with('event')->oldest()->get()
             ->map(fn (EventAttendee $attendance) => [
                 'event_id' => $attendance->event_id,
                 'event' => $attendance->event?->name,
@@ -223,7 +223,7 @@ class PersonalDataExport
                 'answer' => $this->plain($attendance->status),
                 'who_may_see_it' => $this->plain($attendance->attendance_visibility),
                 'updated_at' => $this->plain($attendance->updated_at),
-            ])->values()->all();
+            ])->all());
     }
 
     /**
@@ -231,7 +231,7 @@ class PersonalDataExport
      */
     private function eventTemplates(): array
     {
-        return EventTemplate::query()->where('user_id', $this->user->id)->oldest()->get()
+        return array_values(EventTemplate::query()->where('user_id', $this->user->id)->oldest()->get()
             ->map(fn (EventTemplate $template) => [
                 'name' => $template->name,
                 'place' => $template->place,
@@ -243,7 +243,7 @@ class PersonalDataExport
                 'picture' => $template->image_path
                     ? $this->file(ImageProcessor::PRIVATE_DISK, $template->image_path, "files/templates/{$template->id}")
                     : null,
-            ])->values()->all();
+            ])->all());
     }
 
     /**
@@ -251,7 +251,7 @@ class PersonalDataExport
      */
     private function eventComments(): array
     {
-        return EventComment::query()->where('user_id', $this->user->id)->with(['event', 'pictures'])->oldest()->get()
+        return array_values(EventComment::query()->where('user_id', $this->user->id)->with(['event', 'pictures'])->oldest()->get()
             ->map(fn (EventComment $comment) => [
                 'event_id' => $comment->event_id,
                 'event' => $comment->event?->name,
@@ -259,7 +259,7 @@ class PersonalDataExport
                 'deleted' => (bool) $comment->is_deleted,
                 'created_at' => $this->plain($comment->created_at),
                 'pictures' => $this->pictures($comment->pictures),
-            ])->values()->all();
+            ])->all());
     }
 
     /**
@@ -267,7 +267,7 @@ class PersonalDataExport
      */
     private function leaflets(): array
     {
-        return Leaflet::query()->where('user_id', $this->user->id)->with('pictures')->oldest()->get()
+        return array_values(Leaflet::query()->where('user_id', $this->user->id)->with('pictures')->oldest()->get()
             ->map(fn (Leaflet $leaflet) => [
                 'id' => $leaflet->id,
                 'body' => $leaflet->body,
@@ -275,7 +275,7 @@ class PersonalDataExport
                 'link' => $leaflet->link_url,
                 'created_at' => $this->plain($leaflet->created_at),
                 'pictures' => $this->pictures($leaflet->pictures),
-            ])->values()->all();
+            ])->all());
     }
 
     /**
@@ -289,7 +289,7 @@ class PersonalDataExport
         $sent = Message::query()->where('user_id', $this->user->id)->with('pictures')->oldest()->get()
             ->groupBy('conversation_id');
 
-        return Conversation::query()
+        return array_values(Conversation::query()
             ->whereHas('participants', fn ($query) => $query->where('user_id', $this->user->id))
             ->with('participants.user')
             ->oldest()
@@ -309,7 +309,7 @@ class PersonalDataExport
                         'sent_at' => $this->plain($message->created_at),
                         'pictures' => $this->pictures($message->pictures),
                     ])->values()->all(),
-            ])->values()->all();
+            ])->all());
     }
 
     /**
@@ -317,7 +317,7 @@ class PersonalDataExport
      */
     private function friendships(): array
     {
-        return Friendship::query()
+        return array_values(Friendship::query()
             ->where('requester_id', $this->user->id)
             ->orWhere('addressee_id', $this->user->id)
             ->with(['requester', 'addressee'])
@@ -332,7 +332,7 @@ class PersonalDataExport
                     'status' => $this->plain($friendship->status),
                     'since' => $this->plain($friendship->created_at),
                 ];
-            })->values()->all();
+            })->all());
     }
 
     /**
@@ -347,10 +347,10 @@ class PersonalDataExport
         ];
 
         return [
-            'following' => Follow::query()->where('follower_id', $this->user->id)->with('followed')->get()
-                ->map(fn (Follow $follow) => $describe($follow, $follow->followed))->values()->all(),
-            'followers' => Follow::query()->where('followed_id', $this->user->id)->with('follower')->get()
-                ->map(fn (Follow $follow) => $describe($follow, $follow->follower))->values()->all(),
+            'following' => array_values(Follow::query()->where('follower_id', $this->user->id)->with('followed')->get()
+                ->map(fn (Follow $follow) => $describe($follow, $follow->followed))->all()),
+            'followers' => array_values(Follow::query()->where('followed_id', $this->user->id)->with('follower')->get()
+                ->map(fn (Follow $follow) => $describe($follow, $follow->follower))->all()),
         ];
     }
 
@@ -360,9 +360,9 @@ class PersonalDataExport
      */
     private function pictures(Collection $pictures): array
     {
-        return $pictures->map(fn (Picture $picture) => $this->file(
+        return array_values($pictures->map(fn (Picture $picture) => $this->file(
             ImageProcessor::PRIVATE_DISK, $picture->path, "files/pictures/{$picture->id}",
-        ))->values()->all();
+        ))->all());
     }
 
     /**
