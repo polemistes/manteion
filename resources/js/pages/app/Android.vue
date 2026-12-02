@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/vue3';
 import { BellRing, Download, Reply, SlidersHorizontal } from '@lucide/vue';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import FlaticonCredit from '@/components/shell/FlaticonCredit.vue';
 import Button from '@/components/ui/Button.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
 import { latestAndroidRelease } from '@/native/release';
@@ -89,4 +90,6 @@ const points = [
     >
         {{ t('app.download.back') }}
     </Link>
+
+    <FlaticonCredit class="mt-6" />
 </template>
