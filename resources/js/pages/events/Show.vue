@@ -29,6 +29,7 @@ import RsvpControl from '@/components/events/RsvpControl.vue';
 import { useRsvp } from '@/components/events/useRsvp';
 import PageContainer from '@/components/shell/PageContainer.vue';
 import PageHeader from '@/components/shell/PageHeader.vue';
+import TestTag from '@/components/shell/TestTag.vue';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import Button from '@/components/ui/Button.vue';
@@ -482,13 +483,16 @@ function searchable(): void {
                     <div
                         class="absolute inset-x-3 top-[calc(8px+env(safe-area-inset-top))] flex items-center justify-between sm:hidden"
                     >
-                        <IconButton
-                            :as="Link"
-                            :href="eventsIndex().url"
-                            :icon="ChevronLeft"
-                            :label="t('events.show.back')"
-                            variant="floating"
-                        />
+                        <div class="flex items-center gap-2">
+                            <IconButton
+                                :as="Link"
+                                :href="eventsIndex().url"
+                                :icon="ChevronLeft"
+                                :label="t('events.show.back')"
+                                variant="floating"
+                            />
+                            <TestTag floating />
+                        </div>
                         <div class="flex gap-2">
                             <IconButton
                                 :icon="Share"

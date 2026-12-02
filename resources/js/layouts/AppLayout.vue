@@ -205,7 +205,8 @@ onIncomingMessage((message) => {
                     class="mb-5 flex items-end gap-2.5 px-2.5"
                 >
                     <Mark class="h-14 w-auto" />
-                    <span class="font-display text-title-2 font-medium"
+                    <span
+                        class="font-display text-title-2 font-medium whitespace-nowrap"
                         >Manteion</span
                     >
                     <TestTag class="mb-1.5" />

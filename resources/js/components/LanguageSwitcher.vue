@@ -5,7 +5,14 @@ import { useI18n } from 'vue-i18n';
 import SegmentedControl from '@/components/ui/SegmentedControl.vue';
 import { update as updateLocale } from '@/routes/locale';
 
-/** English / Norsk, as a segmented switch. Saves at once. */
+/**
+ * English / Norsk, as a segmented switch. Saves at once. `compact` keeps it
+ * to EN / NB at every width, for a narrow column.
+ */
+const props = withDefaults(defineProps<{ compact?: boolean }>(), {
+    compact: false,
+});
+
 const page = usePage();
 const { t, locale } = useI18n({ useScope: 'global' });
 
@@ -35,5 +42,6 @@ const current = computed({
         v-model="current"
         :segments="segments"
         :label="t('locale.label')"
+        :compact="props.compact"
     />
 </template>

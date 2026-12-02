@@ -27,6 +27,7 @@ import ChatBubble from '@/components/messages/ChatBubble.vue';
 import Composer from '@/components/messages/Composer.vue';
 import ConversationDetails from '@/components/messages/ConversationDetails.vue';
 import ConversationList from '@/components/messages/ConversationList.vue';
+import TestTag from '@/components/shell/TestTag.vue';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import Avatar from '@/components/ui/Avatar.vue';
 import Button from '@/components/ui/Button.vue';
@@ -876,6 +877,7 @@ async function leave(): Promise<void> {
                             <template v-else>{{ subtitle }}</template>
                         </p>
                     </div>
+                    <TestTag class="mx-1 sm:hidden" />
                     <BellOff
                         v-if="muted"
                         :size="18"

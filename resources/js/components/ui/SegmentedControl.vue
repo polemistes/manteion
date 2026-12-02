@@ -19,12 +19,17 @@ export interface Segment {
 /**
  * Two or three mutually exclusive options on a soft track (Going / Maybe /
  * Invited, All / Unread / Groups). Always keeps one selected. For more
- * options, or labels too long in Norwegian, use FilterChips.
+ * options, or labels too long in Norwegian, use FilterChips. `compact`
+ * keeps the short labels at every width, for a narrow column.
  */
-const props = defineProps<{
-    segments: Segment[];
-    label: string;
-}>();
+const props = withDefaults(
+    defineProps<{
+        segments: Segment[];
+        label: string;
+        compact?: boolean;
+    }>(),
+    { compact: false },
+);
 
 const model = defineModel<string>({ required: true });
 
@@ -66,12 +71,21 @@ function select(value: unknown): void {
                 aria-hidden="true"
             />
             <template v-if="!segment.iconOnly">
-                <span v-if="segment.shortLabel" class="sm:hidden">{{
-                    segment.shortLabel
-                }}</span>
-                <span :class="segment.shortLabel ? 'hidden sm:inline' : ''">{{
-                    segment.label
-                }}</span>
+                <span
+                    v-if="segment.shortLabel"
+                    :class="props.compact ? '' : 'sm:hidden'"
+                    >{{ segment.shortLabel }}</span
+                >
+                <span
+                    :class="
+                        !segment.shortLabel
+                            ? ''
+                            : props.compact
+                              ? 'hidden'
+                              : 'hidden sm:inline'
+                    "
+                    >{{ segment.label }}</span
+                >
             </template>
             <span
                 v-if="segment.count !== undefined"
