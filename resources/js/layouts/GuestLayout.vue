@@ -19,17 +19,19 @@ const page = usePage();
     >
         <div class="flex w-full max-w-[400px] flex-col gap-5">
             <div class="flex items-center justify-between gap-3">
-                <Link
-                    :href="home().url"
-                    class="flex shrink-0 items-end gap-2.5"
-                >
-                    <Mark class="h-14 w-auto" />
-                    <span
-                        class="font-display text-title-2 font-medium whitespace-nowrap"
-                        >Manteion</span
+                <div class="flex min-w-0 items-end gap-2.5">
+                    <Link
+                        :href="home().url"
+                        class="flex shrink-0 items-end gap-2.5"
                     >
-                    <TestTag class="mb-1.5" />
-                </Link>
+                        <Mark class="h-14 w-auto" />
+                        <span
+                            class="font-display text-title-2 font-medium whitespace-nowrap"
+                            >Manteion</span
+                        >
+                    </Link>
+                    <TestTag class="mb-0.5" />
+                </div>
                 <!-- The column is 400px wide: the full language names
                      and the name with its tag do not fit side by side. -->
                 <LanguageSwitcher compact />

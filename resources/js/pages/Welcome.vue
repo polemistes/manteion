@@ -63,7 +63,7 @@ const features = computed(() => [
                         class="font-display text-title-2 font-medium whitespace-nowrap"
                         >Manteion</span
                     >
-                    <TestTag class="mb-1.5" />
+                    <TestTag class="mb-0.5" />
                 </span>
                 <!-- From 640: the tripod is the M of the name, as wide as
                      the letter would be. It stands in the line of text
@@ -76,7 +76,7 @@ const features = computed(() => [
                     <span class="sr-only">Manteion</span>
                     <Mark class="-mb-[0.254em] h-[2em] w-auto align-baseline" />
                     <span aria-hidden="true">anteion</span>
-                    <TestTag class="ml-3 align-[0.35em]" />
+                    <TestTag class="ml-3 align-[0.2em]" />
                 </span>
                 <LanguageSwitcher />
             </header>

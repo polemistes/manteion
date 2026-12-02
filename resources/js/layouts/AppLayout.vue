@@ -133,7 +133,7 @@ onIncomingMessage((message) => {
                 >
                     <Mark class="h-14 w-auto" />
                 </Link>
-                <TestTag class="mt-1.5 mb-3" />
+                <TestTag class="mt-1 mb-2.5" />
                 <div class="flex flex-col items-center gap-1">
                     <Link
                         v-for="item in railItems"
@@ -199,18 +199,20 @@ onIncomingMessage((message) => {
                 :aria-label="t('ui.mainNavigation')"
                 class="skin-nav sticky top-0 hidden h-dvh w-sidebar shrink-0 flex-col border-r border-line bg-canvas px-4 pt-[22px] pb-4 lg:flex"
             >
-                <Link
-                    :href="eventsIndex().url"
-                    :aria-label="t('nav.home')"
-                    class="mb-5 flex items-end gap-2.5 px-2.5"
-                >
-                    <Mark class="h-14 w-auto" />
-                    <span
-                        class="font-display text-title-2 font-medium whitespace-nowrap"
-                        >Manteion</span
+                <div class="mb-5 flex items-end gap-2.5 px-2.5">
+                    <Link
+                        :href="eventsIndex().url"
+                        :aria-label="t('nav.home')"
+                        class="flex items-end gap-2.5"
                     >
-                    <TestTag class="mb-1.5" />
-                </Link>
+                        <Mark class="h-14 w-auto" />
+                        <span
+                            class="font-display text-title-2 font-medium whitespace-nowrap"
+                            >Manteion</span
+                        >
+                    </Link>
+                    <TestTag class="mb-0.5" />
+                </div>
                 <div class="flex flex-col gap-1">
                     <Link
                         v-for="item in railItems"

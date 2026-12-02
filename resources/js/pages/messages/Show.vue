@@ -877,7 +877,7 @@ async function leave(): Promise<void> {
                             <template v-else>{{ subtitle }}</template>
                         </p>
                     </div>
-                    <TestTag class="mx-1 sm:hidden" />
+                    <TestTag class="mx-2 sm:hidden" />
                     <BellOff
                         v-if="muted"
                         :size="18"

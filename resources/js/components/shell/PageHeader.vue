@@ -78,7 +78,7 @@ const { activity } = useNavigation();
                 >
                     {{ props.title }}
                 </h1>
-                <TestTag class="mr-1" />
+                <TestTag class="mx-2" />
                 <IconButton
                     :as="Link"
                     :href="activity.href"
@@ -121,7 +121,7 @@ const { activity } = useNavigation();
                 >
                     {{ props.title }}
                 </h1>
-                <TestTag class="mx-1" />
+                <TestTag class="mx-2" />
                 <slot name="phone-actions" />
             </template>
         </div>

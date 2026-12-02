@@ -76,17 +76,19 @@ const sections: {
             class="mx-auto max-w-[44rem] px-4 pt-[calc(12px+env(safe-area-inset-top))] pb-[calc(48px+env(safe-area-inset-bottom))] sm:px-8"
         >
             <header class="flex items-center justify-between gap-3 py-2">
-                <Link
-                    :href="home().url"
-                    class="flex shrink-0 items-end gap-2.5"
-                >
-                    <Mark class="h-14 w-auto" />
-                    <span
-                        class="font-display text-title-2 font-medium whitespace-nowrap"
-                        >Manteion</span
+                <div class="flex min-w-0 items-end gap-2.5">
+                    <Link
+                        :href="home().url"
+                        class="flex shrink-0 items-end gap-2.5"
                     >
-                    <TestTag class="mb-1.5" />
-                </Link>
+                        <Mark class="h-14 w-auto" />
+                        <span
+                            class="font-display text-title-2 font-medium whitespace-nowrap"
+                            >Manteion</span
+                        >
+                    </Link>
+                    <TestTag class="mb-0.5" />
+                </div>
                 <LanguageSwitcher />
             </header>
 
