@@ -10,7 +10,7 @@
     },
     "stored": {
         "heading": "What is stored",
-        "account": "Your account: name, username, email address, password (only as a one-way hash), profile picture and bio, language, time zone, your settings, and when you accepted the test terms.",
+        "account": "Your account: name, username, email address, password (only as a one-way hash), profile picture and bio, language, time zone and your settings.",
         "content": "What you create and share: events, invitations and answers, comments, leaflets and responses, messages, pictures, reactions, contact groups, friendships and follows, and the organizers you speak for.",
         "places": "Places: the addresses and map points you give events. When you use “Near me”, your position is sent with that search to sort the events; it is not saved with your account.",
         "devices": "Devices: for each session you are signed in, its IP address and browser; for push notifications, each device’s push address and a short device label.",

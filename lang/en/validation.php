@@ -184,9 +184,6 @@ return [
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
-        'accepts_test_terms' => [
-            'accepted' => 'Please confirm that you understand this is a test version.',
-        ],
     ],
 
     /*

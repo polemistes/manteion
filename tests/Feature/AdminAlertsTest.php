@@ -75,7 +75,6 @@ test('a registration emails the administrators who asked, and nobody else', func
         'email' => 'nora@example.com',
         'password' => 'correct-horse-battery',
         'password_confirmation' => 'correct-horse-battery',
-        'accepts_test_terms' => '1',
     ])->assertRedirect();
 
     $mail = alertMailTo('admin@example.com');

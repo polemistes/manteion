@@ -131,9 +131,6 @@ return [
         'attribute-name' => [
             'rule-name' => 'custom-message',
         ],
-        'accepts_test_terms' => [
-            'accepted' => 'Bekreft at du forstår at dette er en testversjon.',
-        ],
     ],
     'attributes' => [
         'name' => 'navn',

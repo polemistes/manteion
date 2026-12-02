@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { Form, Head, Link } from '@inertiajs/vue3';
+import { FlaskConical } from '@lucide/vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import FieldError from '@/components/FieldError.vue';
 import PasswordField from '@/components/PasswordField.vue';
 import Button from '@/components/ui/Button.vue';
-import Checkbox from '@/components/ui/Checkbox.vue';
 import TextField from '@/components/ui/TextField.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
 import { login, privacyNotice } from '@/routes';
@@ -19,7 +18,6 @@ const { t } = useI18n();
 const name = ref('');
 const username = ref('');
 const email = ref('');
-const acceptsTestTerms = ref(false);
 </script>
 
 <template>
@@ -78,21 +76,27 @@ const acceptsTestTerms = ref(false);
             autocomplete="new-password"
             required
         />
-        <!-- Asked where people commit: the site looks finished, and it is
-             not (stored as users.accepted_test_terms_at). -->
+        <!-- Told where people commit, and not dismissible: the site looks
+             finished, and it is not. Informing, nothing to accept (the
+             owner's choice, 2026-12-02); it stands in for the layout's
+             dismissible notice on this page. -->
         <div>
-            <label
-                class="flex cursor-pointer items-start gap-3 text-label text-ink"
+            <p
+                class="flex gap-2 rounded-md bg-surface-2 p-3 text-meta text-ink-muted"
             >
-                <Checkbox
-                    v-model="acceptsTestTerms"
-                    name="accepts_test_terms"
-                    value="1"
-                    class="mt-px"
+                <FlaskConical
+                    :size="16"
+                    :stroke-width="2"
+                    class="mt-px shrink-0"
+                    aria-hidden="true"
                 />
-                {{ t('auth.register.acceptsTestTerms') }}
-            </label>
-            <FieldError :message="errors.accepts_test_terms" />
+                <span>
+                    <strong class="font-semibold text-ink">{{
+                        t('ui.alphaTitle')
+                    }}</strong>
+                    {{ t('ui.alphaLong') }}
+                </span>
+            </p>
             <i18n-t
                 keypath="auth.register.privacy"
                 tag="p"

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { useI18n } from 'vue-i18n';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import AlphaNotice from '@/components/shell/AlphaNotice.vue';
@@ -10,6 +10,7 @@ import { home, privacyNotice } from '@/routes';
 
 /** Sign-in, registration and password pages: one calm card on paper. */
 const { t } = useI18n();
+const page = usePage();
 </script>
 
 <template>
@@ -29,10 +30,13 @@ const { t } = useI18n();
                     >
                     <TestTag class="mb-1.5" />
                 </Link>
-                <LanguageSwitcher />
+                <!-- The column is 400px wide: the full language names
+                     and the name with its tag do not fit side by side. -->
+                <LanguageSwitcher compact />
             </div>
 
-            <AlphaNotice />
+            <!-- Registration says it in the form, where it cannot be hidden. -->
+            <AlphaNotice v-if="page.component !== 'auth/Register'" />
 
             <div class="rounded-xl border border-line bg-surface p-5 sm:p-7">
                 <slot />

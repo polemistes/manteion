@@ -42,7 +42,7 @@ return [
     'privacy' => [
         'controller' => env('PRIVACY_CONTROLLER', 'Robert Emil Berge'),
         'email' => env('PRIVACY_EMAIL', 'develop@robertemilberge.no'),
-        'updated' => '2026-12-01',
+        'updated' => '2026-12-02',
     ],
 
     /*

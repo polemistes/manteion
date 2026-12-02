@@ -94,7 +94,6 @@ class PersonalDataExport
                 'locale' => $user->locale,
                 'timezone' => $user->timezone,
                 'created_at' => $this->plain($user->created_at),
-                'accepted_test_terms_at' => $this->plain($user->accepted_test_terms_at),
                 'suspended_at' => $this->plain($user->suspended_at),
                 'settings' => [
                     'allow_public_follow' => $user->allow_public_follow,

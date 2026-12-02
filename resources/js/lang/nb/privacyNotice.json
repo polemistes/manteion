@@ -10,7 +10,7 @@
     },
     "stored": {
         "heading": "Hva som lagres",
-        "account": "Kontoen din: navn, brukernavn, e-postadresse, passord (bare som en enveis hash), profilbilde og bio, språk, tidssone, innstillingene dine, og når du godtok testvilkårene.",
+        "account": "Kontoen din: navn, brukernavn, e-postadresse, passord (bare som en enveis hash), profilbilde og bio, språk, tidssone og innstillingene dine.",
         "content": "Det du lager og deler: arrangementer, invitasjoner og svar, kommentarer, flyveblad og svar på dem, meldinger, bilder, reaksjoner, kontaktgrupper, vennskap og følginger, og arrangørene du er talsperson for.",
         "places": "Steder: adressene og kartpunktene du gir arrangementer. Når du bruker «Nær meg», sendes posisjonen din med søket for å sortere arrangementene; den lagres ikke på kontoen din.",
         "devices": "Enheter: for hver økt du er logget inn, IP-adressen og nettleseren; for pushvarsler, hver enhets push-adresse og en kort enhetsbetegnelse.",

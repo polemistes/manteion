@@ -40,8 +40,6 @@ class CreateNewUser implements CreatesNewUsers
                 'max:255',
             ],
             'password' => $this->passwordRules(),
-            // That this is a test version: offline at times, data may be lost.
-            'accepts_test_terms' => ['accepted'],
         ])->validate();
 
         $user = User::create([
@@ -49,7 +47,6 @@ class CreateNewUser implements CreatesNewUsers
             'username' => $input['username'],
             'email' => $input['email'],
             'password' => Hash::make($input['password']),
-            'accepted_test_terms_at' => now(),
         ]);
 
         AdminAlerts::send(AdminAlert::NewUser, $user, [
