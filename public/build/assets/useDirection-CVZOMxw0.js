@@ -1,0 +1,1 @@
+import{G as e,St as t,un as n}from"./TestTag-D17OTYZa.js";function r(r){let i=e({dir:n(`ltr`)});return t(()=>r?.value||i.dir?.value||`ltr`)}export{r as t};
