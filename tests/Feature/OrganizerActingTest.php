@@ -83,6 +83,19 @@ test('People finds organizers by name or handle and lists the ones you follow', 
             ->has('followedOrganizers', 0));
 });
 
+test('an organizer that may not be found stays out of the search, but keeps its followers', function () {
+    ['follower' => $follower, 'stranger' => $stranger, 'organizer' => $organizer] = organizerCast();
+    $organizer->update(['name' => 'Kafé Hærverk', 'handle' => 'haerverk', 'searchable' => false]);
+
+    $this->actingAs($stranger)->get('/contacts?find=haerv')
+        ->assertInertia(fn (Assert $page) => $page->has('findOrganizers', 0));
+    $this->actingAs($follower)->get('/contacts?find=haerv')
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('findOrganizers', 0)
+            ->has('followedOrganizers', 1));
+    $this->actingAs($stranger)->get("/organizers/{$organizer->id}")->assertOk();
+});
+
 test('a profile lists the organizers the person speaks for, when they chose to be listed', function () {
     ['second' => $second, 'stranger' => $stranger, 'organizer' => $organizer] = organizerCast();
     $organizer->memberships()->where('user_id', $second->id)->update(['listed' => true]);

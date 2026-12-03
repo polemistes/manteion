@@ -26,6 +26,7 @@ class StoreOrganizerRequest extends FormRequest
             'name' => ['required', 'string', 'max:80'],
             'handle' => ['required', 'string', 'min:2', 'max:40', 'alpha_dash:ascii', Rule::unique('organizers', 'handle')->ignore($organizerId)],
             'description' => ['nullable', 'string', 'max:2000'],
+            'searchable' => ['sometimes', 'boolean'],
         ];
     }
 }

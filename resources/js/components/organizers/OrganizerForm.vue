@@ -3,6 +3,8 @@ import { Form } from '@inertiajs/vue3';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from '@/components/ui/Button.vue';
+import Card from '@/components/ui/Card.vue';
+import SwitchRow from '@/components/ui/SwitchRow.vue';
 import TextArea from '@/components/ui/TextArea.vue';
 import TextField from '@/components/ui/TextField.vue';
 
@@ -10,11 +12,12 @@ export interface OrganizerFormValues {
     name: string;
     handle: string;
     description: string | null;
+    searchable: boolean;
 }
 
 /**
- * Name, handle and a few lines about the organizer, for creating and
- * editing one.
+ * Name, handle, a few lines about the organizer and whether people can
+ * find it in Contacts' search, for creating and editing one.
  */
 const props = defineProps<{
     form: {
@@ -33,6 +36,7 @@ const { t } = useI18n();
 const name = ref(props.values.name);
 const handle = ref(props.values.handle);
 const description = ref(props.values.description ?? '');
+const searchable = ref(props.values.searchable);
 </script>
 
 <template>
@@ -71,6 +75,19 @@ const description = ref(props.values.description ?? '');
             optional
             maxlength="2000"
         />
+
+        <input
+            type="hidden"
+            name="searchable"
+            :value="searchable ? '1' : '0'"
+        />
+        <Card>
+            <SwitchRow
+                v-model="searchable"
+                :title="t('organizers.form.searchable')"
+                :description="t('organizers.form.searchableHint')"
+            />
+        </Card>
 
         <p v-if="props.note" class="text-meta text-ink-muted">
             {{ props.note }}

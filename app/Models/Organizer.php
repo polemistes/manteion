@@ -23,14 +23,25 @@ use Illuminate\Support\Facades\Storage;
  * @property string $handle
  * @property string|null $description
  * @property string|null $avatar_path
+ * @property bool $searchable
  * @property int|null $created_by
  * @property-read string|null $avatar_url
  */
-#[Fillable(['name', 'handle', 'description', 'avatar_path', 'created_by'])]
+#[Fillable(['name', 'handle', 'description', 'avatar_path', 'searchable', 'created_by'])]
 class Organizer extends Model
 {
     /** @use HasFactory<OrganizerFactory> */
     use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'searchable' => 'boolean',
+        ];
+    }
 
     /**
      * Everyone with a row, invitations included.

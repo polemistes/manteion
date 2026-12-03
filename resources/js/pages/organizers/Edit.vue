@@ -12,7 +12,10 @@ import { toast } from '@/lib/toast';
 import { destroy, show as organizersShow, update } from '@/routes/organizers';
 
 const props = defineProps<{
-    organizer: OrganizerSummary & { description: string | null };
+    organizer: OrganizerSummary & {
+        description: string | null;
+        searchable: boolean;
+    };
 }>();
 
 const { t } = useI18n();

@@ -61,6 +61,8 @@
         "handleHint": "Bokstaver, tall, bindestrek og understrek. Vises som {'@'}kallenavn.",
         "description": "Om",
         "descriptionPlaceholder": "Hva det er, hvor, og hva det gjør.",
+        "searchable": "La folk finne den etter navn",
+        "searchableHint": "Den dukker opp når folk søker under Kontakter. Følgerne og arrangementene påvirkes ikke.",
         "create": "Opprett arrangør",
         "creating": "Oppretter …",
         "save": "Lagre endringene",

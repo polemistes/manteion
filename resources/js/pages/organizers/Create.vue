@@ -23,7 +23,12 @@ const { t } = useI18n();
     <PageContainer width="panel" class="pt-5 sm:pt-0">
         <OrganizerForm
             :form="store.form()"
-            :values="{ name: '', handle: '', description: '' }"
+            :values="{
+                name: '',
+                handle: '',
+                description: '',
+                searchable: true,
+            }"
             :submit-label="t('organizers.form.create')"
             :processing-label="t('organizers.form.creating')"
             :note="t('organizers.form.youBecomeMain')"

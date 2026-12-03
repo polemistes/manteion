@@ -131,6 +131,7 @@ class OrganizerController extends Controller
             'organizer' => [
                 ...$organizer->summary(),
                 'description' => $organizer->description,
+                'searchable' => $organizer->searchable,
             ],
         ]);
     }

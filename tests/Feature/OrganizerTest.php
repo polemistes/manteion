@@ -224,3 +224,21 @@ test('the settings page lists the organizers you speak for and the invitations w
     $this->actingAs($friend)->get('/settings/organizers')
         ->assertInertia(fn (Assert $page) => $page->has('organizers', 0)->where('invitations.0.organizer.id', $organizer->id)->where('invitations.0.invited_by', $main->name));
 });
+
+test('the main spokesperson chooses whether the organizer can be found, on by default', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post('/organizers', ['name' => 'Kafé Hærverk', 'handle' => 'haerverk'])->assertRedirect();
+    $organizer = Organizer::query()->where('handle', 'haerverk')->sole();
+    expect($organizer->searchable)->toBeTrue();
+
+    $this->actingAs($user)->get("/organizers/{$organizer->id}/edit")
+        ->assertInertia(fn (Assert $page) => $page->where('organizer.searchable', true));
+
+    $this->actingAs($user)->put("/organizers/{$organizer->id}", ['name' => 'Kafé Hærverk', 'handle' => 'haerverk', 'searchable' => '0'])
+        ->assertRedirect("/organizers/{$organizer->id}");
+    expect($organizer->refresh()->searchable)->toBeFalse();
+
+    $this->actingAs($user)->post('/organizers', ['name' => 'Hidden', 'handle' => 'hidden', 'searchable' => '0'])->assertRedirect();
+    expect(Organizer::query()->where('handle', 'hidden')->sole()->searchable)->toBeFalse();
+});

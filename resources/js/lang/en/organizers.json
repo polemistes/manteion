@@ -61,6 +61,8 @@
         "handleHint": "Letters, numbers, dashes and underscores. Shown as {'@'}handle.",
         "description": "About",
         "descriptionPlaceholder": "What it is, where, and what it does.",
+        "searchable": "Let people find it by name",
+        "searchableHint": "It shows up when people search under Contacts. Its followers and events stay as they are.",
         "create": "Create organizer",
         "creating": "Creating…",
         "save": "Save changes",

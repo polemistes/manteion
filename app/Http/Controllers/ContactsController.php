@@ -146,7 +146,8 @@ class ContactsController extends Controller
     }
 
     /**
-     * Organizers by name or handle; every organizer can be found.
+     * Organizers by name or handle, those whose spokespersons let them be
+     * found (searchable).
      *
      * @return array<int, array{id: int, name: string, handle: string, avatar_url: string|null, is_following: bool}>
      */
@@ -159,6 +160,7 @@ class ContactsController extends Controller
         $followedIds = $viewer->followedOrganizerIds();
 
         return Organizer::query()
+            ->where('searchable', true)
             ->where(fn ($query) => $query->where('name', 'like', "%{$term}%")->orWhere('handle', 'like', "%{$term}%"))
             ->orderBy('name')
             ->limit(10)
