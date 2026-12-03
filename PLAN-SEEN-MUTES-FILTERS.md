@@ -1,4 +1,4 @@
-# Plan: Seen button, flyer mutes, the name "flyer", and a new event filter bar
+# Plan: Seen button, flyer mutes, the name "flyer", and more event filters
 
 Written 2026-12-03 for one Opus session working alone. Four parts, smallest
 first. Each part is one or more commits of its own; nothing is deployed.
@@ -155,39 +155,51 @@ behaviour, see "needs the owner's yes" above.
 The filters that exist (dates, distance order, categories with
 subcategories, hosts, groups) sit behind one "Filters" chip on phones and at
 the bottom of the right-hand column on wide screens, so the owner took the
-category filter for removed. More options in the same place would be just as
-hidden. So: a filter bar where each kind of filter is its own visible
-control, and new options inside it.
+category filter for removed. The owner's decision (2026-12-03): no new
+filter bar. The existing panel moves up, takes the search field in, and is
+folded; the new options go inside the existing form.
 
-### The filter bar (list and calendar)
+### Where the filters sit (owner's decision)
 
-Directly under the search field, on every screen size, one row of dropdown
-chips, each showing its current choice and pressed when set:
+List page, wide screens (`xl`, where the right-hand column shows):
 
-`When ▾` · `Where ▾` · `Categories ▾` · `People ▾` · `Clear` (only when
-something is set)
+- The Filters panel moves to the top of the column, above the mini month
+  and "Coming up".
+- The search field leaves the main column and becomes the first thing in
+  that panel. It is always visible.
+- Everything else in the panel is folded under the search field: one row
+  "Filters" with the number of active filters and a chevron. Unfolded, it
+  shows `EventFiltersForm` (compact, applied as you change it, as now) and
+  "Clear all".
+- Folded by default. It opens by itself when the page loads with a filter
+  from the form active, and keeps its state across the visits that filtering
+  makes (`preserveState`). (The opening on load is this plan's choice, so an
+  active filter is never hidden; report it.)
 
-Examples of labels when set: "This weekend", "Near Bergen · 25 km",
-"Music +2", "Friends going".
+List page, below `xl` (no right-hand column): the search field stays at the
+top of the main column, with a filter button beside it (sliders icon, the
+count of active filters) that opens the existing `EventFilterSheet`. Same
+search state as on wide screens; only one of the two fields is shown.
 
-Under it the row about the viewer's own part, as today, plus one:
-`All` · `Invitations` (badge) · `Going` · `Not answered` · `Hosting`.
+The chip row keeps only `Invitations` (with its badge), `Going` and
+`Hosting`. `All`, `This weekend`, `Near me` and the `Filters` chip leave the
+row. Pressing a pressed chip releases it, as now. "This weekend" and "Near
+me" remain inside the form (date presets, the near-me switch). Clearing
+everything is "Clear all" in the panel and the sheet, and the button of the
+empty state. Remove what the shorter row leaves unused (`isAll`,
+`toggleWeekend`, `toggleNear`, `usePressedChipInView` if nothing else needs
+them) and their strings.
 
-- "This weekend" and "Near me" leave the quick row; they are the first
-  choices inside When and Where.
-- Phone: a chip opens a bottom sheet (`AppDialog`) with that one section,
-  "Show events" and "Clear". From `sm` up: a popover anchored to the chip
-  (reka-ui Popover in a small `ui/Popover.vue` written like its siblings),
-  applied as you change it. If the popover cannot be made good, use the
-  dialog on all sizes and say so in the report.
-- Split `EventFiltersForm.vue` into one component per section; remove the
-  filter form from the `xl` aside of `events/Index.vue` and
-  `events/Calendar.vue` (the mini month and "Coming up" stay). One filter UI
-  everywhere.
-- The calendar gets Categories and People (it picks its own dates and has no
-  distance), and carries `their` and `mine` like the other shared filters.
-- Keep the query string minimal as `queryFromState` does; update
-  `activeFilterCount`, `emptyState`, `stateFromFilters`.
+Calendar page: its filter panel in the right-hand column is folded the same
+way, and stays where it is, under the day agenda (this plan's choice: the
+agenda belongs to the day picked in the grid). It has no search field. If it
+has the same chip row, it keeps the same three chips and opens its sheet
+from a filter button on small screens. It carries `their` like the other
+shared filters.
+
+`EventFiltersForm.vue` stays one component and gains the options below.
+Keep the query string minimal as `queryFromState` does; update
+`activeFilterCount`, `emptyState`, `stateFromFilters`.
 
 ### When
 
@@ -270,12 +282,6 @@ Because answers now travel further, add a sentence to
 `AttendanceVisibilityDialog.vue` under the choices: friends who may see your
 answer can also find the event through it. No change to defaults.
 
-### My part
-
-`mine=unanswered` (new chip "Not answered"): events the viewer does not host
-and has no answer to (no attendee row, or `no_response`). The others are
-unchanged.
-
 ### Tests (extend `EventListFilterTest`, `EventCalendarTest`)
 
 - A friend's answer brings in: a searchable event of a stranger; an event
@@ -290,15 +296,19 @@ unchanged.
 - `people_answers` on the card: who, status, total, friends first, nothing
   the viewer may not see.
 - `within_km`: inside, outside, no coordinates, ignored without a near point.
-- `mine=unanswered`. Category narrowing is client logic: cover the helper
-  with whatever unit test set-up the project has for TypeScript, else leave
-  it to the review in the browser and say so.
+- Category narrowing is client logic: cover the helper with whatever unit
+  test set-up the project has for TypeScript, else leave it to the review in
+  the browser and say so.
+- The `mine` chips still work (`invited`, `going`, `hosting`), and a text
+  search still combines with every filter.
 - Pagination and query-count tests still pass.
 
 ## Left out on purpose
 
-Time of day and weekday filters, saved filters, ordering by popularity, past
-events as a preset, renaming the `/leaflets` address or any identifier.
+A filter bar of dropdown chips (the owner chose the smaller change above), a
+"Not answered" chip, time of day and weekday filters, saved filters, ordering
+by popularity, past events as a preset, renaming the `/leaflets` address or
+any identifier.
 
 ## Rules to record
 
@@ -308,7 +318,10 @@ events as a preset, renaming the `/leaflets` address or any identifier.
 - Flyer mutes: where they live and what they leave alone.
 - The People filter: who × relation, the answer-visibility rule in one
   place, `reachable()` and why mutes apply there.
-- One filter bar for list and calendar; no second filter form in an aside.
+- Where the event filters sit (owner's decision 2026-12-03): top of the
+  right-hand column with the search field inside, folded; a filter button
+  beside the search field on small screens; only the chips Invitations,
+  Going and Hosting.
 
 ## Final report
 
