@@ -360,7 +360,8 @@ popup with the people instead.
   others see themselves and those whose `attendance_visibility` lets them
   (`isVisibleGiven`). The counts on the card include answers the viewer may
   not see, so the endpoint also returns how many are left out per list, and
-  the popup says so ("and 3 more who keep their answer to themselves").
+  the popup ends the list with just "and 3 more" ("og 3 til"), with no
+  explanation (owner's wording: people know why they are not named).
 - Do not mount a dialog per card up front; a page shows thirty cards.
 - It works wherever `EventCard` is used (list, calendar day, profiles,
   organizer pages).
@@ -389,7 +390,7 @@ preset, renaming the `/leaflets` address or any identifier.
   `reachable()` and why mutes apply there. "Hosted by friends" and
   "Forwarded by friends" are separate filters.
 - The guest list from a card follows the event page's visibility rule and
-  says how many it leaves out.
+  ends with a plain "and 3 more" for those it leaves out, unexplained.
 - Where the event filters sit (owner's decision 2026-12-03): top of the
   right-hand column with the search field inside, folded; a filter button
   beside the search field on small screens; only the chips Invitations,
