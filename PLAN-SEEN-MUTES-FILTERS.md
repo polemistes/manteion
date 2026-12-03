@@ -335,14 +335,26 @@ The Forward button
   friends can see your answer, the event is also forwarded to them. No change
   to defaults.
 
-The card says why an event is there. While `forwarded` is active,
-`summarizeEvents` adds `forwarded_by` (up to four friends per event, each
-with how: their answer, or `forwarded` when they only pressed the button;
-plus the total), from one query for the page. `EventCard.vue` shows it as
-one quiet line: "Kari is going", "Kari and Ola are interested", "Ola can't
-go", "Per forwarded this", "Kari and 2 others forwarded this" (vue-i18n
-plurals; see `.ai/rules/js-lang.md`). Never an answer set to `none`. The
-calendar rows need no line.
+What the card says (owner's decision). No line about why an event is in the
+list, and nothing about which answer a friend gave. One exception: an event
+the viewer would not have had in their list without a forward, that is, one
+outside `visible()` that came in through the widened part. Its card says
+"Forwarded by one of your friends" / "Forwarded by 3 of your friends"
+("Videresendt av én av vennene dine" / "Videresendt av 3 av vennene dine";
+vue-i18n plurals, see `.ai/rules/js-lang.md`).
+
+- `summarizeEvents` adds `forwarded_by_count` for those events only (null
+  for every event that is in `visible()`, and whenever the `forwarded` token
+  is off): the number of the viewer's friends forwarding it, by button or by
+  shown answer. Worked out for the whole page in a fixed number of queries.
+- The line is a button above the card's stretched link. Pressing it opens a
+  popup listing the forwarders, each a row linking to their profile: names
+  only, not how they forwarded or what they answered.
+- The list is fetched when the popup opens (`GET events/{event}/forwarders`,
+  JSON, authorising `view` on the event): the viewer's friends who forward
+  it, under the same rule as the filter. Build it like Part 6's guest list
+  popup and share what can be shared.
+- The calendar rows need no line.
 
 ### Tests (extend `EventListFilterTest`, `EventCalendarTest`)
 
@@ -360,8 +372,12 @@ calendar rows need no line.
 - The button: forward, take back; refused for the host, for a private event,
   for an event the user may not see; nothing is notified.
 - Mutes hold in the widened set; an invitation still wins over a mute.
-- `forwarded_by` on the card: who, how, total, no answer set to `none`,
-  absent when the filter is off.
+- `forwarded_by_count`: the number for an event that is only there through
+  a forward; null for one already in the feed that a friend also forwarded;
+  null with the filter off.
+- The forwarders endpoint: friends only, by button and by shown answer, no
+  answer set to `none`, nothing about the answer in the response; 403 for an
+  event the user may not see.
 - The event page's `forward` prop in each state.
 - `within_km`: inside, outside, no coordinates, ignored without a near point.
 - Category narrowing is client logic: cover the helper with whatever unit
