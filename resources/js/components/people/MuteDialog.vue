@@ -8,14 +8,18 @@ import FilterChip from '@/components/ui/FilterChip.vue';
 import SwitchRow from '@/components/ui/SwitchRow.vue';
 import type { CategoryOption, TagOption } from '@/events';
 import { toastError } from '@/lib/toast';
+import {
+    destroy as unmuteLeaflets,
+    store as muteLeaflets,
+} from '@/routes/contacts/leaflet-mute';
 import { update as updateTagPreferences } from '@/routes/contacts/tag-preferences';
 import type { Person } from './people';
 
 /**
- * Which of someone's events stay out of your feed: all of them, or some
- * kinds. A main category hides everything under it; picking some of its
- * subcategories narrows it to those. Invitations always show. Each change
- * saves at once.
+ * What of someone's stays out of your feeds. Events: all of them, or some
+ * kinds; a main category hides everything under it, picking some of its
+ * subcategories narrows it to those, and invitations always show. Flyers:
+ * all or none. Each change saves at once; the person is never told.
  */
 const props = withDefaults(
     defineProps<{
@@ -23,6 +27,7 @@ const props = withDefaults(
         categories: CategoryOption[];
         tagIds: number[];
         muteAll: boolean;
+        leafletsMuted: boolean;
         /** The page props that show what is muted, reloaded after each save. */
         reload?: string[];
     }>(),
@@ -35,11 +40,13 @@ const { t, te } = useI18n();
 
 const muted = ref(new Set<number>(props.tagIds));
 const all = ref(props.muteAll);
+const leaflets = ref(props.leafletsMuted);
 
 watch(open, (isOpen) => {
     if (isOpen) {
         muted.value = new Set(props.tagIds);
         all.value = props.muteAll;
+        leaflets.value = props.leafletsMuted;
     }
 });
 
@@ -64,6 +71,27 @@ function save(): void {
             onError: () => toastError(t('settings.saveFailed')),
         },
     );
+}
+
+function setLeaflets(on: boolean): void {
+    if (!props.person) {
+        return;
+    }
+
+    leaflets.value = on;
+
+    const options = {
+        preserveScroll: true,
+        preserveState: true,
+        only: props.reload,
+        onError: () => toastError(t('settings.saveFailed')),
+    };
+
+    if (on) {
+        router.put(muteLeaflets(props.person.id).url, {}, options);
+    } else {
+        router.delete(unmuteLeaflets(props.person.id).url, options);
+    }
 }
 
 function setAll(on: boolean): void {
@@ -135,9 +163,14 @@ const mutedCategories = computed(() => props.categories.filter(isMuted));
     <AppDialog
         v-model:open="open"
         :title="t('people.mute.title', { name: props.person?.name ?? '' })"
-        :description="t('people.mute.description')"
+        :description="
+            t('people.mute.description', { name: props.person?.name ?? '' })
+        "
         size="lg"
     >
+        <h3 class="mb-2.5 text-label font-semibold text-ink">
+            {{ t('people.mute.events') }}
+        </h3>
         <div
             class="-mx-4 overflow-hidden border-y border-line sm:mx-0 sm:rounded-lg sm:border"
         >
@@ -189,6 +222,26 @@ const mutedCategories = computed(() => props.categories.filter(isMuted));
                         {{ label(child) }}
                     </FilterChip>
                 </div>
+            </div>
+        </section>
+
+        <section class="mt-6">
+            <h3 class="mb-2.5 text-label font-semibold text-ink">
+                {{ t('people.mute.leaflets') }}
+            </h3>
+            <div
+                class="-mx-4 overflow-hidden border-y border-line sm:mx-0 sm:rounded-lg sm:border"
+            >
+                <SwitchRow
+                    :model-value="leaflets"
+                    :title="
+                        t('people.mute.leafletsAll', {
+                            name: props.person?.name ?? '',
+                        })
+                    "
+                    :description="t('people.mute.leafletsHint')"
+                    @update:model-value="setLeaflets"
+                />
             </div>
         </section>
 

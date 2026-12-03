@@ -42,6 +42,8 @@ class ContactsController extends Controller
             fn (Collection $rows) => $rows->contains(fn (ContactTagPreference $row) => $row->tag_id === null)
         )->keys();
 
+        $leafletMutedIds = $user->leafletMutedContacts()->pluck('users.id');
+
         $friendships = Friendship::query()
             ->accepted()
             ->where(fn (Builder $query) => $query->where('requester_id', $user->id)->orWhere('addressee_id', $user->id))
@@ -77,6 +79,7 @@ class ContactsController extends Controller
         $contactExtras = fn (User $contact) => [
             'tag_preference_ids' => $preferencesByContact->get($contact->id, []),
             'muted' => $mutedContactIds->contains($contact->id),
+            'leaflets_muted' => $leafletMutedIds->contains($contact->id),
         ];
 
         return Inertia::render('contacts/Index', [

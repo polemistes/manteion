@@ -22,6 +22,8 @@
     "eachOther": "You follow each other",
     "muted": "Muted: {names}",
     "mutedAll": "All muted",
+    "mutedEvents": "Events muted",
+    "mutedLeaflets": "flyers",
     "noMatches": "No one by that name here",
     "showAll": "Show all {n}",
     "requests": {
@@ -37,7 +39,7 @@
         "messageName": "Message {name}",
         "followBack": "Follow back",
         "addToGroup": "Add to group…",
-        "mute": "Mute categories…",
+        "mute": "Mute…",
         "profile": "View profile",
         "unfriend": "Unfriend",
         "unfollow": "Unfollow",
@@ -52,12 +54,16 @@
         "removeFollowerBody": "They stop seeing your public events in their feed. They aren’t told."
     },
     "mute": {
-        "title": "Mute {name}’s events",
-        "description": "Choose what stays out of your events feed. Events you’re invited to always show.",
+        "title": "Mute {name}",
+        "description": "Choose what of theirs stays out of your feeds. {name} isn’t told.",
         "all": "Hide all of {name}’s events",
         "allHint": "Nothing from them in your feed, except invitations",
         "someKinds": "Or hide only these kinds",
-        "onlySome": "{category}: only some of it?"
+        "onlySome": "{category}: only some of it?",
+        "events": "Events",
+        "leaflets": "Flyers",
+        "leafletsAll": "Hide {name}’s flyers",
+        "leafletsHint": "Kept out of your flyer feed. A link to one still opens."
     },
     "groups": {
         "hint": "Groups filter your events feed, and a group of friends can be invited to an event all at once. Only you can see them.",

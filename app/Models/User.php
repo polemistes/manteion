@@ -399,6 +399,17 @@ class User extends Authenticatable
         return $this->belongsToMany(Organizer::class, 'organizer_follows')->withTimestamps();
     }
 
+    /**
+     * Friends and followed people whose leaflets this user keeps out of
+     * their leaflet feed.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function leafletMutedContacts(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'contact_leaflet_mutes', 'user_id', 'contact_user_id')->withTimestamps();
+    }
+
     /** @var Collection<int, int>|null */
     private ?Collection $organizerIds = null;
 

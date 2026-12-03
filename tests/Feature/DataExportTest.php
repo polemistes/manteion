@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ContactTagPreference;
 use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\Event;
@@ -66,6 +67,9 @@ test('a user downloads their own data and files, without secrets or other people
 
     ProblemReport::factory()->for($user)->create(['body' => 'The map is blank.']);
 
+    ContactTagPreference::factory()->create(['user_id' => $user->id, 'contact_user_id' => $friend->id, 'tag_id' => null]);
+    $user->leafletMutedContacts()->attach($friend->id);
+
     ['data' => $data, 'files' => $files, 'raw' => $raw] = downloadExport($user);
 
     expect($data['account']['name'])->toBe('Ada Lovelace')
@@ -76,6 +80,9 @@ test('a user downloads their own data and files, without secrets or other people
         ->and($data['friendships'][0]['with'])->toBe(['name' => 'Charles Babbage', 'username' => 'charles'])
         ->and($data['conversations'][0]['messages_you_sent'][0]['body'])->toBe('Shall we meet?')
         ->and($data['problem_reports'][0]['body'])->toBe('The map is blank.')
+        ->and($data['mutes']['events'][0]['who'])->toBe(['name' => 'Charles Babbage', 'username' => 'charles'])
+        ->and($data['mutes']['events'][0]['category'])->toBeNull()
+        ->and($data['mutes']['leaflets'])->toBe([['name' => 'Charles Babbage', 'username' => 'charles']])
         ->and($files)->toContain('data.json', 'files/avatar.jpg', "files/events/{$event->id}/1.jpg", "files/pictures/{$picture->id}.jpg");
 
     expect($raw)->not->toContain('Charles’s own words')

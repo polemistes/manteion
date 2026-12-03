@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\UserPasswordController;
 use App\Http\Controllers\BadgeController;
 use App\Http\Controllers\ContactGroupController;
 use App\Http\Controllers\ContactGroupMemberController;
+use App\Http\Controllers\ContactLeafletMuteController;
 use App\Http\Controllers\ContactsController;
 use App\Http\Controllers\ContactTagPreferenceController;
 use App\Http\Controllers\EventAttendanceController;
@@ -88,6 +89,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/contacts', [ContactsController::class, 'index'])->name('contacts.index');
     Route::put('/contacts/{contact}/tag-preferences', [ContactTagPreferenceController::class, 'update'])->name('contacts.tag-preferences.update');
+    Route::put('/contacts/{contact}/leaflet-mute', [ContactLeafletMuteController::class, 'store'])->name('contacts.leaflet-mute.store');
+    Route::delete('/contacts/{contact}/leaflet-mute', [ContactLeafletMuteController::class, 'destroy'])->name('contacts.leaflet-mute.destroy');
 
     Route::post('/friendships', [FriendshipController::class, 'store'])->name('friendships.store');
     Route::patch('/friendships/{friendship}', [FriendshipController::class, 'update'])->name('friendships.update');

@@ -16,7 +16,11 @@ import GroupDialog from '@/components/people/GroupDialog.vue';
 import GroupPickerDialog from '@/components/people/GroupPickerDialog.vue';
 import MuteDialog from '@/components/people/MuteDialog.vue';
 import NewGroupDialog from '@/components/people/NewGroupDialog.vue';
-import { messagePerson, PEOPLE_PROPS } from '@/components/people/people';
+import {
+    messagePerson,
+    muteSummary,
+    PEOPLE_PROPS,
+} from '@/components/people/people';
 import type {
     FindResult,
     FollowEntry,
@@ -285,18 +289,17 @@ function tagLabel(tag: TagOption): string {
 
 function mutedText(entry: {
     muted?: boolean;
+    leaflets_muted?: boolean;
     tag_preference_ids?: number[];
 }): string | null {
-    if (entry.muted) {
-        return t('people.mutedAll');
-    }
-
-    const names = (entry.tag_preference_ids ?? [])
-        .map((id) => tagsById.value.get(id))
-        .filter((tag): tag is TagOption => tag !== undefined)
-        .map(tagLabel);
-
-    return names.length ? t('people.muted', { names: names.join(', ') }) : null;
+    return muteSummary(t, {
+        all: entry.muted ?? false,
+        leaflets: entry.leaflets_muted ?? false,
+        categoryNames: (entry.tag_preference_ids ?? [])
+            .map((id) => tagsById.value.get(id))
+            .filter((tag): tag is TagOption => tag !== undefined)
+            .map(tagLabel),
+    });
 }
 
 function groupNames(person: Person, type: GroupType): string[] {
@@ -487,16 +490,22 @@ const muteFor = ref<{
     person: Person;
     tagIds: number[];
     muteAll: boolean;
+    leafletsMuted: boolean;
 } | null>(null);
 
 function openMute(
     person: Person,
-    entry: { tag_preference_ids?: number[]; muted?: boolean },
+    entry: {
+        tag_preference_ids?: number[];
+        muted?: boolean;
+        leaflets_muted?: boolean;
+    },
 ): void {
     muteFor.value = {
         person,
         tagIds: entry.tag_preference_ids ?? [],
         muteAll: entry.muted ?? false,
+        leafletsMuted: entry.leaflets_muted ?? false,
     };
     muteOpen.value = true;
 }
@@ -1105,6 +1114,7 @@ usePressedChipInView(chipRow, tab);
         :categories="props.categories"
         :tag-ids="muteFor?.tagIds ?? []"
         :mute-all="muteFor?.muteAll ?? false"
+        :leaflets-muted="muteFor?.leafletsMuted ?? false"
     />
 
     <GroupPickerDialog

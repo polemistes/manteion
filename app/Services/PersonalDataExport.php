@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ContactGroup;
+use App\Models\ContactTagPreference;
 use App\Models\Conversation;
 use App\Models\Event;
 use App\Models\EventAttendee;
@@ -128,6 +129,7 @@ class PersonalDataExport
                 ])->all(),
             'friendships' => $this->friendships(),
             'follows' => $this->follows(),
+            'mutes' => $this->mutes(),
             'contact_groups' => ContactGroup::query()->where('user_id', $user->id)->with('members')->get()
                 ->map(fn (ContactGroup $group) => [
                     'name' => $group->name,
@@ -375,6 +377,26 @@ class PersonalDataExport
         $this->files[$name] = [$disk, $path];
 
         return $name;
+    }
+
+    /**
+     * Whose events (all, or one category) and whose leaflets the user keeps
+     * out of their feeds.
+     *
+     * @return array{events: list<array<string, mixed>>, leaflets: list<array{name: string, username: string}>}
+     */
+    private function mutes(): array
+    {
+        return [
+            'events' => array_values(ContactTagPreference::query()->where('user_id', $this->user->id)->with(['contact', 'tag'])->get()
+                ->map(fn (ContactTagPreference $preference) => [
+                    'who' => $this->person($preference->contact),
+                    'category' => $preference->tag?->slug,
+                    'since' => $this->plain($preference->created_at),
+                ])->all()),
+            'leaflets' => array_values($this->user->leafletMutedContacts()->get()
+                ->map(fn (User $contact) => $this->person($contact))->all()),
+        ];
     }
 
     /**

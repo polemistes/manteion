@@ -22,6 +22,8 @@
     "eachOther": "Dere følger hverandre",
     "muted": "Dempet: {names}",
     "mutedAll": "Alt dempet",
+    "mutedEvents": "Arrangementer dempet",
+    "mutedLeaflets": "flyveblad",
     "noMatches": "Ingen med det navnet her",
     "showAll": "Vis alle {n}",
     "requests": {
@@ -37,7 +39,7 @@
         "messageName": "Send melding til {name}",
         "followBack": "Følg tilbake",
         "addToGroup": "Legg til i gruppe…",
-        "mute": "Demp kategorier…",
+        "mute": "Demp…",
         "profile": "Se profil",
         "unfriend": "Fjern som venn",
         "unfollow": "Slutt å følge",
@@ -52,12 +54,16 @@
         "removeFollowerBody": "De ser ikke lenger de offentlige arrangementene dine i feeden sin. De får ikke beskjed."
     },
     "mute": {
-        "title": "Demp arrangementene til {name}",
-        "description": "Velg hva som holdes utenfor arrangementsfeeden din. Arrangementer du er invitert til, vises alltid.",
+        "title": "Demp {name}",
+        "description": "Velg hva fra {name} som holdes utenfor feedene dine. {name} får ikke beskjed.",
         "all": "Skjul alle arrangementene til {name}",
         "allHint": "Ingenting fra dem i feeden din, unntatt invitasjoner",
         "someKinds": "Eller skjul bare disse typene",
-        "onlySome": "{category}: bare noe av det?"
+        "onlySome": "{category}: bare noe av det?",
+        "events": "Arrangementer",
+        "leaflets": "Flyveblad",
+        "leafletsAll": "Skjul flyvebladene til {name}",
+        "leafletsHint": "Holdes utenfor flyvebladfeeden din. En lenke til et av dem åpnes fortsatt."
     },
     "groups": {
         "hint": "Grupper filtrerer arrangementsfeeden din, og en vennegruppe kan inviteres til et arrangement på én gang. Bare du ser dem.",

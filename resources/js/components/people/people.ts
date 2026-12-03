@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/vue3';
+import type { useI18n } from 'vue-i18n';
 import { store as startConversation } from '@/routes/messages';
 
 export interface Person {
@@ -11,6 +12,7 @@ export interface Person {
 export interface FriendEntry extends Person {
     tag_preference_ids: number[];
     muted: boolean;
+    leaflets_muted: boolean;
     friendship_id: number;
     friends_since: string | null;
     /** Null where their friends list is private. */
@@ -30,6 +32,7 @@ export interface FollowEntry {
     user: Person;
     tag_preference_ids?: number[];
     muted?: boolean;
+    leaflets_muted?: boolean;
     follows_back?: 'following' | 'pending' | null;
     mutual_count?: number | null;
 }
@@ -78,4 +81,24 @@ export const PEOPLE_PROPS = [
 /** Opens the direct conversation with someone (creating it the first time). */
 export function messagePerson(person: Person): void {
     router.post(startConversation().url, { user_ids: [person.id] });
+}
+
+/**
+ * What is muted of someone, in a few words: "All muted", "Events muted",
+ * "Muted: Music, flyers", or null when nothing is.
+ */
+export function muteSummary(
+    t: ReturnType<typeof useI18n>['t'],
+    mute: { all: boolean; categoryNames: string[]; leaflets: boolean },
+): string | null {
+    if (mute.all) {
+        return t(mute.leaflets ? 'people.mutedAll' : 'people.mutedEvents');
+    }
+
+    const names = [
+        ...mute.categoryNames,
+        ...(mute.leaflets ? [t('people.mutedLeaflets')] : []),
+    ];
+
+    return names.length ? t('people.muted', { names: names.join(', ') }) : null;
 }

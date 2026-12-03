@@ -14,7 +14,7 @@ import {
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import MuteDialog from '@/components/people/MuteDialog.vue';
-import { messagePerson } from '@/components/people/people';
+import { messagePerson, muteSummary } from '@/components/people/people';
 import PageContainer from '@/components/shell/PageContainer.vue';
 import PageHeader from '@/components/shell/PageHeader.vue';
 import Avatar from '@/components/ui/Avatar.vue';
@@ -69,7 +69,7 @@ const props = defineProps<{
     follow_status: 'none' | 'pending' | 'following';
     follow_id: number | null;
     /** What the viewer mutes of a friend's events; null for anyone else. */
-    mute: { all: boolean; tag_ids: number[] } | null;
+    mute: { all: boolean; tag_ids: number[]; leaflets: boolean } | null;
     categories: CategoryOption[];
     friends: {
         id: number;
@@ -203,10 +203,6 @@ const mutedHint = computed((): string | undefined => {
         return undefined;
     }
 
-    if (props.mute.all) {
-        return t('people.mutedAll');
-    }
-
     const tags = new Map<number, TagOption>();
 
     for (const category of props.categories) {
@@ -214,7 +210,7 @@ const mutedHint = computed((): string | undefined => {
         category.children.forEach((child) => tags.set(child.id, child));
     }
 
-    const names = props.mute.tag_ids
+    const categoryNames = props.mute.tag_ids
         .map((id) => tags.get(id))
         .filter((tag): tag is TagOption => tag !== undefined)
         .map((tag) =>
@@ -223,9 +219,13 @@ const mutedHint = computed((): string | undefined => {
                 : tag.name,
         );
 
-    return names.length
-        ? t('people.muted', { names: names.join(', ') })
-        : undefined;
+    return (
+        muteSummary(t, {
+            all: props.mute.all,
+            leaflets: props.mute.leaflets,
+            categoryNames,
+        }) ?? undefined
+    );
 });
 
 const SHOWN_FRIENDS = 12;
@@ -547,6 +547,7 @@ function eventStatus(status: AttendanceStatus | null): string | null {
         :categories="props.categories"
         :tag-ids="props.mute.tag_ids"
         :mute-all="props.mute.all"
+        :leaflets-muted="props.mute.leaflets"
         :reload="['mute']"
     />
 </template>
