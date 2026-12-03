@@ -154,7 +154,7 @@ test('a leaflet may carry pictures or a link but not both', function () {
         'visibility' => 'private',
         'pictures' => [UploadedFile::fake()->image('photo.jpg', 600, 400)],
         'link_url' => 'https://example.com',
-    ])->assertInvalid(['pictures' => 'A leaflet can carry either pictures or a link, not both.']);
+    ])->assertInvalid(['pictures' => 'A flyer can carry either pictures or a link, not both.']);
 
     $this->actingAs($user)->post('/leaflets', [
         'body' => 'Just pictures',

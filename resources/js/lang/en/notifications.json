@@ -27,7 +27,7 @@
         "NewFollower": "{name} started following you",
         "NewFollowerRequest": "{name} asked to follow you",
         "FollowRequestApproved": "{name} approved your follow request",
-        "NewLeafletResponse": "{name} responded to your leaflet {subject}",
+        "NewLeafletResponse": "{name} responded to your flyer {subject}",
         "SpokespersonInvited": "{name} invited you to speak for {subject}",
         "OrganizerHandedOver": "{name} stepped down from {subject}",
         "OrganizerHandedOverUnnamed": "A spokesperson has left {subject}"
@@ -64,7 +64,7 @@
         "followed_events": "New events from friends and people you follow",
         "friend_requests": "Friend requests",
         "followers": "New followers",
-        "leaflet_responses": "Responses to your leaflets",
+        "leaflet_responses": "Responses to your flyers",
         "organizer_invites": "Invitations to speak for an organizer"
     },
     "spokespersonTerms": "As a spokesperson, what you do for {organizer} is shown with your name to everyone who can see it.",

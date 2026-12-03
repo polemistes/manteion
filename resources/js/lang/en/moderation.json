@@ -5,8 +5,8 @@
         "message": "Message",
         "event": "Event",
         "comment": "Comment",
-        "leaflet": "Leaflet",
-        "leaflet_response": "Leaflet response"
+        "leaflet": "Flyer",
+        "leaflet_response": "Flyer response"
     },
     "viewInContext": "View it",
     "alreadyDeleted": "This content has already been removed.",

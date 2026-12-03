@@ -129,7 +129,7 @@ test('a message, an event, a leaflet and a report each email the administrator, 
     expect($subjects)->toContain(
         '[Manteion] Message from Kari Nordmann in Kari Nordmann',
         '[Manteion] New event: Quiz night',
-        '[Manteion] New leaflet from Kari Nordmann',
+        '[Manteion] New flyer from Kari Nordmann',
         '[Manteion] New report from Kari Nordmann',
     );
 });

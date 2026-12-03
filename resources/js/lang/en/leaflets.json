@@ -1,14 +1,14 @@
 {
     "index": {
-        "title": "Leaflets",
+        "title": "Flyers",
         "lede": "Short notes to your friends and followers: a question, a tip, something to lend.",
-        "compose": "New leaflet",
-        "prompt": "Write a leaflet…",
+        "compose": "New flyer",
+        "prompt": "Write a flyer…",
         "scope": "Show",
         "scopeAll": "All",
-        "emptyTitle": "No leaflets here yet",
+        "emptyTitle": "No flyers here yet",
         "empty": "Write the first one: ask, offer or tell people something.",
-        "endNote": "That’s all the leaflets for now."
+        "endNote": "That’s all the flyers for now."
     },
     "form": {
         "body": "Message",
@@ -26,7 +26,7 @@
         "removeLink": "Remove the link",
         "link": "Link",
         "linkHint": "A preview of the page shows once it is saved.",
-        "send": "Post leaflet",
+        "send": "Post flyer",
         "sending": "Posting…",
         "host": "From",
         "hostYou": "You",
@@ -48,15 +48,15 @@
         "edit": "Edit",
         "delete": "Delete",
         "report": "Report",
-        "actions": "Leaflet actions",
-        "readMore": "Read the whole leaflet",
+        "actions": "Flyer actions",
+        "readMore": "Read the whole flyer",
         "responses": "{n} response | {n} responses",
         "respond": "Respond",
-        "confirmDeleteTitle": "Delete this leaflet?",
+        "confirmDeleteTitle": "Delete this flyer?",
         "confirmDelete": "It goes for good, with its responses."
     },
     "edit": {
-        "title": "Edit leaflet",
+        "title": "Edit flyer",
         "save": "Save changes",
         "saving": "Saving…"
     },
@@ -72,7 +72,7 @@
         "confirmDelete": "It goes for good."
     },
     "show": {
-        "title": "Leaflet from {name}"
+        "title": "Flyer from {name}"
     },
     "organizerVisibility": {
         "friends_and_followers": "Followers",

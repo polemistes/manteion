@@ -66,7 +66,7 @@ return [
 
     'leaflet' => [
         'organizer_visibility' => 'An organizer has followers, not friends. Choose another audience.',
-        'one_attachment' => 'A leaflet can carry either pictures or a link, not both.',
+        'one_attachment' => 'A flyer can carry either pictures or a link, not both.',
     ],
 
     'reaction' => [

@@ -37,8 +37,8 @@ return [
     ],
 
     'leaflet_published' => [
-        'subject' => 'New leaflet from :author',
-        'lines' => [':author published a leaflet (:visibility).'],
+        'subject' => 'New flyer from :author',
+        'lines' => [':author published a flyer (:visibility).'],
     ],
 
     'report_filed' => [

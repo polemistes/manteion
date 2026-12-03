@@ -11,7 +11,7 @@
     "stored": {
         "heading": "What is stored",
         "account": "Your account: name, username, email address, password (only as a one-way hash), profile picture and bio, language, time zone and your settings.",
-        "content": "What you create and share: events, invitations and answers, comments, leaflets and responses, messages, pictures, reactions, contact groups, friendships and follows, and the organizers you speak for.",
+        "content": "What you create and share: events, invitations and answers, comments, flyers and responses, messages, pictures, reactions, contact groups, friendships and follows, and the organizers you speak for.",
         "places": "Places: the addresses and map points you give events. When you use “Near me”, your position is sent with that search to sort the events; it is not saved with your account.",
         "devices": "Devices: for each session you are signed in, its IP address and browser; for push notifications, each device’s push address and a short device label.",
         "reports": "Reports: content you report, and problems you report, with the page you were on and a short device label.",
@@ -39,7 +39,7 @@
         "osm": "Maps and place search load directly from OpenStreetMap’s servers (the OpenStreetMap Foundation, UK), which see your IP address and the area you look at or search for.",
         "stun": "For calls, your device asks a Google server for its public IP address. Calls then go directly between the two devices, so the person you call can also see your IP address.",
         "github": "The Android app is downloaded from GitHub (USA), and the app and its download page ask GitHub for the newest version. GitHub sees your IP address.",
-        "fetching": "When you add a link to a leaflet or import a Facebook event, Manteion’s server fetches that page. The site sees the server, not you.",
+        "fetching": "When you add a link to a flyer or import a Facebook event, Manteion’s server fetches that page. The site sees the server, not you.",
         "transfers": "Transfers to the USA rely on the safeguards these companies offer, such as the EU–US Data Privacy Framework or standard contractual clauses."
     },
     "retention": {

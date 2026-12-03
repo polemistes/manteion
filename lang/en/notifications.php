@@ -52,7 +52,7 @@ return [
             'body' => ':name approved your follow request',
         ],
         'new_leaflet_response' => [
-            'title' => 'New reply to your leaflet',
+            'title' => 'New reply to your flyer',
             'body' => ':name: :excerpt',
         ],
     ],

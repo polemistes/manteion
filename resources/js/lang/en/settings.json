@@ -51,7 +51,7 @@
         "yourData": "Your data",
         "exportBody": "Download a copy of everything Manteion keeps about you: your account and settings, what you have created and shared, and the pictures you uploaded, as a zip file.",
         "export": "Download my data",
-        "deleteBody": "Deleting your account removes your profile, your events, leaflets and messages for good.",
+        "deleteBody": "Deleting your account removes your profile, your events, flyers and messages for good.",
         "delete": "Delete account…",
         "deleteTitle": "Delete your account?",
         "deleteConfirm": "This can’t be undone. Enter your password to confirm.",
@@ -114,7 +114,7 @@
             "messages": "Messages",
             "events": "Events",
             "people": "People",
-            "leaflets": "Leaflets"
+            "leaflets": "Flyers"
         },
         "categories": {
             "direct_messages": {
@@ -150,8 +150,8 @@
                 "description": "New followers and approved follow requests"
             },
             "leaflet_responses": {
-                "title": "Responses to your leaflets",
-                "description": "When someone responds to a leaflet of yours"
+                "title": "Responses to your flyers",
+                "description": "When someone responds to a flyer of yours"
             },
             "organizer_invites": {
                 "title": "Invitations to speak for an organizer",
@@ -183,7 +183,7 @@
                 "account_suspended": "An account is suspended, or a suspension lifted",
                 "message_sent": "A message is sent (who and where, never the text)",
                 "event_created": "An event is created",
-                "leaflet_published": "A leaflet is published",
+                "leaflet_published": "A flyer is published",
                 "report_filed": "Something is reported",
                 "problem_reported": "Someone reports a problem"
             }

@@ -1,6 +1,6 @@
 {
     "title": "Organizers",
-    "lede": "Venues and groups you speak for. Their events and leaflets are theirs, with your name on what you do for them.",
+    "lede": "Venues and groups you speak for. Their events and flyers are theirs, with your name on what you do for them.",
     "create": "New organizer",
     "none": "You don’t speak for any organizer yet.",
     "noneHint": "An organizer is a venue, a club or a group that hosts events under its own name. Create one, or wait to be invited.",
@@ -44,7 +44,7 @@
         "decline": "Decline",
         "delete": "Delete organizer",
         "deleteConfirmTitle": "Delete {name}?",
-        "deleteConfirm": "Its events and leaflets go with it. This cannot be undone.",
+        "deleteConfirm": "Its events and flyers go with it. This cannot be undone.",
         "deleted": "{name} is deleted.",
         "you": "you",
         "leaveDescription": "You stop acting for it. Decide what becomes of what you made.",
@@ -70,7 +70,7 @@
     },
     "departure": {
         "events": "{n} event | {n} events",
-        "leaflets": "{n} leaflet | {n} leaflets",
+        "leaflets": "{n} flyer | {n} flyers",
         "templates": "{n} template | {n} templates",
         "successor": "Who takes over as main spokesperson",
         "successorHint": "The main spokesperson invites and removes spokespersons, and can delete the organizer.",
@@ -79,7 +79,7 @@
         "handOverHint": "{name} takes over: {what}.",
         "delete": "Delete it",
         "deleteHint": "Deleted for good: {what}.",
-        "nothingMade": "You have made no events, leaflets or templates for it.",
-        "aloneAccount": "You are its only spokesperson, so it is deleted with your account, with all its events and leaflets. To keep it going, invite another spokesperson first."
+        "nothingMade": "You have made no events, flyers or templates for it.",
+        "aloneAccount": "You are its only spokesperson, so it is deleted with your account, with all its events and flyers. To keep it going, invite another spokesperson first."
     }
 }

@@ -45,7 +45,7 @@
     },
     "confirm": {
         "unfriendTitle": "Unfriend {name}?",
-        "unfriendBody": "You stop getting each other’s public events and leaflets for friends. {name} isn’t told.",
+        "unfriendBody": "You stop getting each other’s public events and flyers for friends. {name} isn’t told.",
         "unfollowTitle": "Unfollow {name}?",
         "unfollowBody": "Their public events stop showing in your feed.",
         "removeFollowerTitle": "Remove {name} as a follower?",
@@ -117,7 +117,7 @@
         "requestsBody": "Friend and follow requests, both ways, show up here.",
         "groupsTitle": "No groups yet",
         "groupsBody": "Put people in groups to filter your events feed by them.",
-        "followingOrganizers": "Follow an organizer to see its public events and leaflets in your feeds."
+        "followingOrganizers": "Follow an organizer to see its public events and flyers in your feeds."
     },
     "profile": {
         "unfriended": "You and {name} are no longer friends.",

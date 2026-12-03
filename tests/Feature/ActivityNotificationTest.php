@@ -150,7 +150,7 @@ function activityNotificationKinds(): array
                 'category' => NotificationCategory::LeafletResponses,
                 'actor' => $responder,
                 'data' => ['actor_id' => $responder->id, 'subject_type' => 'leaflet', 'subject_id' => $leaflet->id, 'subject_title' => 'Anyone up for a trip to the coast on Saturday? We have room for three more in…', 'url' => "/leaflets/{$leaflet->id}", 'excerpt' => 'Count me in!', 'pending' => null, 'response_id' => $response->id],
-                'push' => ['title' => 'New reply to your leaflet', 'body' => 'Ada: Count me in!'],
+                'push' => ['title' => 'New reply to your flyer', 'body' => 'Ada: Count me in!'],
             ];
         }],
         'a hand-over from a spokesperson who stepped down' => [function () {
