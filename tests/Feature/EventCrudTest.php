@@ -163,6 +163,9 @@ test('a private event is only visible to its owner', function () {
 });
 
 test('a public event is visible to a follower but not to a stranger', function () {
+    // Public events closed to strangers, as before 2026-12-03 (config/events.php).
+    config(['events.public_open_to_all' => false]);
+
     $owner = User::factory()->create();
     $follower = User::factory()->create();
     $stranger = User::factory()->create();

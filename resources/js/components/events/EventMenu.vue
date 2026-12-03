@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import {
     CalendarPlus,
     Ellipsis,
@@ -55,9 +55,12 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const page = usePage();
 
+// Not while public events are open to everyone anyway (config/events.php).
 const canMakeSearchable = computed(
     () =>
+        !page.props.publicEventsOpenToAll &&
         props.event.is_owner &&
         props.event.visibility === 'public' &&
         !props.event.is_searchable_paid,

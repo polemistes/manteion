@@ -387,6 +387,9 @@ test('opening a page with nothing unread about it tells no device', function () 
 });
 
 test('an event the viewer may no longer see marks nothing read', function () {
+    // Public events closed to strangers, as before 2026-12-03 (config/events.php).
+    config(['events.public_open_to_all' => false]);
+
     $user = User::factory()->create();
     $host = User::factory()->create();
     $event = Event::factory()->public()->create(['user_id' => $host->id]);

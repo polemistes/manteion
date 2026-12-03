@@ -259,7 +259,8 @@ class Event extends Model
             return true;
         }
 
-        if ($this->visibility === EventVisibility::Searchable) {
+        // Public and searchable for now (EventVisibility::openToAll).
+        if ($this->visibility->isOpenToAll()) {
             return true;
         }
 

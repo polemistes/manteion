@@ -79,6 +79,9 @@ class HandleInertiaRequests extends Middleware
             // The test-version notice: the browser remembers a dismissal
             // for 30 days in a cookie holding the phase it was dismissed in.
             'testPhase' => config('app.test_phase'),
+            // Public events are open to everyone for now (config/events.php):
+            // the event pages word "public" by it and hide "Make searchable".
+            'publicEventsOpenToAll' => (bool) config('events.public_open_to_all'),
             'alphaNoticeDismissed' => $request->cookie('alpha_notice_dismissed') === config('app.test_phase'),
         ];
     }

@@ -4,7 +4,7 @@ export const EVENT_FORM_ID = 'event-form';
 </script>
 
 <script setup lang="ts">
-import { Form } from '@inertiajs/vue3';
+import { Form, usePage } from '@inertiajs/vue3';
 import { Clock, Earth, Lock, UserPlus } from '@lucide/vue';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -129,6 +129,7 @@ const emit = defineEmits<{ removeImage: [] }>();
 const processing = defineModel<boolean>('processing', { default: false });
 
 const { t } = useI18n();
+const page = usePage();
 const { cityAndCountry } = usePlaces();
 const dates = useDates();
 
@@ -423,7 +424,9 @@ const visibilityOptions = [
     {
         value: 'public',
         title: t('events.form.public'),
-        description: t('events.form.publicHint'),
+        description: page.props.publicEventsOpenToAll
+            ? t('events.form.publicHintOpen')
+            : t('events.form.publicHint'),
         icon: Earth,
     },
 ];
@@ -639,7 +642,10 @@ const visibilityOptions = [
                     :label="t('events.form.whoCanSee')"
                 />
                 <p
-                    v-if="props.values.is_searchable"
+                    v-if="
+                        props.values.is_searchable &&
+                        !page.props.publicEventsOpenToAll
+                    "
                     class="mt-2 text-meta text-ink-muted"
                 >
                     {{ t('events.form.searchableNote') }}

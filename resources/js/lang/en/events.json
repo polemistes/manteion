@@ -140,6 +140,7 @@
         "noResultsFiltered": "No public events in these categories right now.",
         "emptyTitle": "No public events right now",
         "emptyBody": "When someone makes an event searchable, it shows up here.",
+        "emptyBodyOpen": "When someone makes a public event, it shows up here.",
         "fromFeed": "Search public events for “{query}”",
         "browse": "Find public events"
     },
@@ -266,6 +267,7 @@
         "privateHint": "Only the people you invite",
         "public": "Public",
         "publicHint": "Your friends and followers are told and can answer",
+        "publicHintOpen": "Anyone can find it; your friends and followers are told and can answer",
         "searchableNote": "Anyone can already find this event in search. Making it private hides it; making it public again brings it back.",
         "guestsCan": "Guests can",
         "inviteFriends": "Invite their friends",

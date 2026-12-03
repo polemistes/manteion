@@ -45,6 +45,9 @@ test('a friend you muted stays out of your feed, but their public events still o
 });
 
 test('an open friend request brings nothing of the other persons public events', function (string $status) {
+    // Public events closed to strangers, as before 2026-12-03 (config/events.php).
+    config(['events.public_open_to_all' => false]);
+
     $owner = User::factory()->create();
     $other = User::factory()->create();
     Friendship::factory()->create(['requester_id' => $owner->id, 'addressee_id' => $other->id, 'status' => $status]);

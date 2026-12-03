@@ -140,6 +140,7 @@
         "noResultsFiltered": "Ingen offentlige arrangementer i disse kategoriene akkurat nå.",
         "emptyTitle": "Ingen offentlige arrangementer akkurat nå",
         "emptyBody": "Når noen gjør et arrangement søkbart, dukker det opp her.",
+        "emptyBodyOpen": "Når noen lager et offentlig arrangement, dukker det opp her.",
         "fromFeed": "Søk i offentlige arrangementer etter «{query}»",
         "browse": "Finn offentlige arrangementer"
     },
@@ -266,6 +267,7 @@
         "privateHint": "Bare de du inviterer",
         "public": "Offentlig",
         "publicHint": "Vennene og følgerne dine får beskjed og kan svare",
+        "publicHintOpen": "Alle kan finne det; vennene og følgerne dine får beskjed og kan svare",
         "searchableNote": "Alle kan allerede finne arrangementet i søk. Gjør du det privat, skjules det; gjør du det offentlig igjen, kommer det tilbake.",
         "guestsCan": "Gjestene kan",
         "inviteFriends": "Invitere vennene sine",

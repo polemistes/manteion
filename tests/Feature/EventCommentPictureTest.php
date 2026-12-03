@@ -80,6 +80,9 @@ test('a comment needs words or a picture, and no more pictures than a post may c
 });
 
 test('a comment picture opens for those who may see the event, and for staff, and for no one else', function () {
+    // Public events closed to strangers, as before 2026-12-03 (config/events.php).
+    config(['events.public_open_to_all' => false]);
+
     [$host, $follower, $event] = eventWithFollower();
     $stranger = User::factory()->create();
     $moderator = User::factory()->create(['role' => UserRole::Moderator]);

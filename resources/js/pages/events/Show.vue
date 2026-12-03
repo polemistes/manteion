@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import {
     ArrowLeft,
     Calendar,
@@ -112,6 +112,7 @@ const props = defineProps<{
 }>();
 
 const { t, te } = useI18n();
+const page = usePage();
 const dates = useDates();
 const { cityAndCountry } = usePlaces();
 
@@ -312,7 +313,10 @@ const visibilityLabel = computed(
         ({
             private: t('events.show.visibilityPrivate'),
             public: t('events.show.visibilityPublic'),
-            searchable: t('events.show.visibilitySearchable'),
+            // While public is open to everyone the two tiers are one.
+            searchable: page.props.publicEventsOpenToAll
+                ? t('events.show.visibilityPublic')
+                : t('events.show.visibilitySearchable'),
         })[props.event.visibility],
 );
 

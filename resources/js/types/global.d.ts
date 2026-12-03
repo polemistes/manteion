@@ -49,6 +49,8 @@ declare module '@inertiajs/core' {
             /** The test phase; a notice dismissed in an earlier one shows again. */
             testPhase: string;
             alphaNoticeDismissed: boolean;
+            /** Public events are open to everyone for now (config/events.php). */
+            publicEventsOpenToAll: boolean;
             [key: string]: unknown;
         };
     }

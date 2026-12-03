@@ -145,6 +145,9 @@ test('a spokesperson hosts an event for the organizer; a stranger cannot', funct
 });
 
 test('an organizers public event reaches its followers, not the followers of the person who made it', function () {
+    // Public events closed to strangers, as before 2026-12-03 (config/events.php).
+    config(['events.public_open_to_all' => false]);
+
     [$spokesperson, $organizerFollower, $personFollower, $stranger] = User::factory()->count(4)->create()->all();
     $organizer = Organizer::factory()->runBy($spokesperson)->create();
     $organizer->followers()->attach($organizerFollower->id);

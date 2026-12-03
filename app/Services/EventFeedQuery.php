@@ -92,7 +92,7 @@ class EventFeedQuery
 
     /**
      * One person's events that the viewer may see, for their profile: the
-     * ones the list would show, and their searchable ones.
+     * ones the list would show, and those open to everyone.
      *
      * @return Builder<Event>
      */
@@ -103,7 +103,7 @@ class EventFeedQuery
             ->whereNull('organizer_id')
             ->where(fn (Builder $query) => $query
                 ->whereIn('events.id', $this->visible()->select('events.id'))
-                ->orWhere('visibility', EventVisibility::Searchable));
+                ->orWhereIn('visibility', EventVisibility::openToAllValues()));
     }
 
     /**
@@ -117,17 +117,18 @@ class EventFeedQuery
             ->where('organizer_id', $organizer->id)
             ->where(fn (Builder $query) => $query
                 ->whereIn('events.id', $this->visible()->select('events.id'))
-                ->orWhere('visibility', EventVisibility::Searchable));
+                ->orWhereIn('visibility', EventVisibility::openToAllValues()));
     }
 
     /**
-     * Events anyone may find: those on the searchable tier.
+     * Events anyone may find: those open to everyone
+     * (EventVisibility::openToAll: public and searchable for now).
      *
      * @return Builder<Event>
      */
     public function searchable(): Builder
     {
-        return $this->base()->where('visibility', EventVisibility::Searchable);
+        return $this->base()->whereIn('visibility', EventVisibility::openToAllValues());
     }
 
     /**

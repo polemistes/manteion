@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { Earth, Navigation, SearchX } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -32,6 +32,7 @@ const props = defineProps<{
 }>();
 
 const { t, te } = useI18n();
+const page = usePage();
 
 const query = ref(props.q);
 const tags = computed(() => props.filters.tags ?? []);
@@ -180,7 +181,11 @@ function toggleNear(on: boolean): void {
                 v-else
                 :icon="Earth"
                 :title="t('events.search.emptyTitle')"
-                :body="t('events.search.emptyBody')"
+                :body="
+                    page.props.publicEventsOpenToAll
+                        ? t('events.search.emptyBodyOpen')
+                        : t('events.search.emptyBody')
+                "
             />
         </div>
 
