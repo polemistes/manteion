@@ -4,7 +4,6 @@ import {
     CalendarDays,
     CalendarPlus,
     List,
-    Navigation,
     Plus,
     SlidersHorizontal,
 } from '@lucide/vue';
@@ -13,9 +12,10 @@ import { useI18n } from 'vue-i18n';
 import { noonOf } from '@/components/events/calendar';
 import ComingUp from '@/components/events/ComingUp.vue';
 import EventCard from '@/components/events/EventCard.vue';
-import EventFiltersForm from '@/components/events/EventFiltersForm.vue';
+import EventFilterPanel from '@/components/events/EventFilterPanel.vue';
 import type { EventFilterState } from '@/components/events/EventFiltersForm.vue';
 import EventFilterSheet from '@/components/events/EventFilterSheet.vue';
+import FilterButton from '@/components/events/FilterButton.vue';
 import {
     activeFilterCount,
     emptyState,
@@ -34,7 +34,6 @@ import IconButton from '@/components/ui/IconButton.vue';
 import SearchField from '@/components/ui/SearchField.vue';
 import SectionHeader from '@/components/ui/SectionHeader.vue';
 import SegmentedLinks from '@/components/ui/SegmentedLinks.vue';
-import { usePressedChipInView } from '@/composables/usePressedChipInView';
 import type {
     CategoryOption,
     ContactOption,
@@ -42,7 +41,7 @@ import type {
     EventSummary,
     GroupOption,
 } from '@/events';
-import { useDates, weekendOf } from '@/lib/dates';
+import { useDates } from '@/lib/dates';
 import {
     calendar as eventsCalendar,
     create as eventsCreate,
@@ -97,69 +96,11 @@ watch(query, (value) => {
     searchTimer = setTimeout(() => visit(state.value, mine.value, value), 400);
 });
 
-// Quick filters.
-const weekend = computed(() => weekendOf(today.value));
-const isWeekend = computed(
-    () =>
-        state.value.start_date === weekend.value.start &&
-        state.value.end_date === weekend.value.end,
-);
+// The chips: the viewer's own events. A pressed chip pressed again lets go.
 const isNear = computed(() => state.value.near_lat !== null);
-const isAll = computed(() => !mine.value && !isWeekend.value && !isNear.value);
 
 function setMine(value: string): void {
     visit(state.value, mine.value === value ? '' : value);
-}
-
-function toggleWeekend(on: boolean): void {
-    visit(
-        on
-            ? {
-                  ...state.value,
-                  start_date: weekend.value.start,
-                  end_date: weekend.value.end,
-              }
-            : { ...state.value, start_date: today.value, end_date: '' },
-    );
-}
-
-const locating = ref(false);
-
-function toggleNear(on: boolean): void {
-    if (!on) {
-        visit({
-            ...state.value,
-            near_lat: null,
-            near_lng: null,
-            near_label: null,
-        });
-
-        return;
-    }
-
-    if (!navigator.geolocation) {
-        filtersOpen.value = true;
-
-        return;
-    }
-
-    locating.value = true;
-    navigator.geolocation.getCurrentPosition(
-        (position) => {
-            locating.value = false;
-            visit({
-                ...state.value,
-                near_lat: Number(position.coords.latitude.toFixed(5)),
-                near_lng: Number(position.coords.longitude.toFixed(5)),
-                near_label: null,
-            });
-        },
-        () => {
-            locating.value = false;
-            filtersOpen.value = true;
-        },
-        { timeout: 10_000, maximumAge: 300_000 },
-    );
 }
 
 function clearAll(): void {
@@ -257,7 +198,8 @@ const sections = computed<FeedSection[]>(() => {
 });
 
 const hasNarrowing = computed(
-    () => !isAll.value || filterCount.value > 0 || query.value.trim() !== '',
+    () =>
+        mine.value !== '' || filterCount.value > 0 || query.value.trim() !== '',
 );
 
 // Today by the shared clock, so the server's render and the browser's agree.
@@ -289,11 +231,6 @@ const views = computed(() => [
         active: false,
     },
 ]);
-
-// On a phone the chips scroll sideways: keep the pressed one in view.
-const chipRow = ref<HTMLElement | null>(null);
-
-usePressedChipInView(chipRow, () => props.filters);
 </script>
 
 <template>
@@ -331,11 +268,18 @@ usePressedChipInView(chipRow, () => props.filters);
             class="xl:grid xl:grid-cols-[minmax(0,1fr)_var(--spacing-aside)] xl:gap-10"
         >
             <div class="min-w-0">
-                <div class="flex items-center gap-2">
+                <!-- Below xl: the search field with the filter button
+                     beside it; on wide screens both live in the panel at
+                     the top of the right-hand column. -->
+                <div class="flex items-center gap-2 xl:hidden">
                     <SearchField
                         v-model="query"
                         :label="t('events.index.search')"
                         class="min-w-0 flex-1 sm:max-w-[26rem]"
+                    />
+                    <FilterButton
+                        :count="filterCount"
+                        @click="filtersOpen = true"
                     />
                     <SegmentedLinks
                         class="sm:hidden"
@@ -347,23 +291,10 @@ usePressedChipInView(chipRow, () => props.filters);
                 </div>
 
                 <div
-                    class="-mx-4 mt-3 scrollbar-none flex gap-2 overflow-x-auto fade-end px-4 pb-1 sm:mx-0 sm:flex-wrap sm:[mask-image:none] sm:px-0"
-                    ref="chipRow"
+                    class="mt-3 flex flex-wrap gap-2 xl:mt-0"
                     role="group"
                     :aria-label="t('events.index.quick')"
                 >
-                    <FilterChip
-                        class="xl:hidden"
-                        :icon="SlidersHorizontal"
-                        :count="filterCount"
-                        :pressed="false"
-                        @update:pressed="filtersOpen = true"
-                    >
-                        {{ t('events.index.filters') }}
-                    </FilterChip>
-                    <FilterChip :pressed="isAll" @update:pressed="clearAll">
-                        {{ t('events.index.all') }}
-                    </FilterChip>
                     <FilterChip
                         :pressed="mine === 'invited'"
                         :badge="props.invitations.length"
@@ -382,24 +313,6 @@ usePressedChipInView(chipRow, () => props.filters);
                         @update:pressed="setMine('hosting')"
                     >
                         {{ t('events.index.hosting') }}
-                    </FilterChip>
-                    <FilterChip
-                        :pressed="isWeekend"
-                        @update:pressed="toggleWeekend"
-                    >
-                        {{ t('events.index.thisWeekend') }}
-                    </FilterChip>
-                    <FilterChip
-                        :icon="Navigation"
-                        :pressed="isNear"
-                        :disabled="locating"
-                        @update:pressed="toggleNear"
-                    >
-                        {{
-                            locating
-                                ? t('events.index.locating')
-                                : t('events.index.nearMe')
-                        }}
                     </FilterChip>
                 </div>
 
@@ -516,27 +429,22 @@ usePressedChipInView(chipRow, () => props.filters);
 
             <aside class="hidden xl:block">
                 <div class="flex flex-col gap-4">
+                    <EventFilterPanel
+                        v-model="asideState"
+                        v-model:query="query"
+                        :count="filterCount"
+                        :categories="props.categories"
+                        :friends="props.friends"
+                        :following="props.following"
+                        :friend-groups="props.friendGroups"
+                        :following-groups="props.followingGroups"
+                        @clear="clearAll"
+                    />
                     <MiniMonth
                         :month="props.calendarDays.month"
                         :days="props.calendarDays.days"
                     />
                     <ComingUp :events="props.comingUp" />
-                    <section
-                        class="rounded-lg border border-line bg-surface p-4"
-                    >
-                        <h2 class="mb-4 text-kicker text-ink-muted uppercase">
-                            {{ t('events.filters.title') }}
-                        </h2>
-                        <EventFiltersForm
-                            v-model="asideState"
-                            compact
-                            :categories="props.categories"
-                            :friends="props.friends"
-                            :following="props.following"
-                            :friend-groups="props.friendGroups"
-                            :following-groups="props.followingGroups"
-                        />
-                    </section>
                 </div>
             </aside>
         </div>

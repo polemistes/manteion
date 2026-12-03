@@ -30,13 +30,10 @@
         "list": "List",
         "calendar": "Calendar",
         "quick": "Quick filters",
-        "all": "All",
         "invitations": "Invitations",
         "going": "Going",
         "hosting": "Hosting",
-        "thisWeekend": "This weekend",
         "nearMe": "Near me",
-        "filters": "Filters",
         "waiting": "Waiting for your answer",
         "today": "Today",
         "thisWeek": "This week",
@@ -232,7 +229,9 @@
         "showAllPeople": "Show all {n} people",
         "showFewerPeople": "Show fewer",
         "moreCategories": "Show all categories",
-        "fewerCategories": "Show fewer categories"
+        "fewerCategories": "Show fewer categories",
+        "active": "{n} filter on | {n} filters on",
+        "buttonActive": "Filters, {n} on | Filters, {n} on"
     },
     "form": {
         "createTitle": "Create an event",

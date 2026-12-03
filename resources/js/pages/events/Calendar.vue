@@ -7,7 +7,6 @@ import {
     ChevronRight,
     List,
     Plus,
-    SlidersHorizontal,
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -22,9 +21,10 @@ import CalendarDayAgenda from '@/components/events/CalendarDayAgenda.vue';
 import CalendarEventRow from '@/components/events/CalendarEventRow.vue';
 import CalendarMonth from '@/components/events/CalendarMonth.vue';
 import EventCard from '@/components/events/EventCard.vue';
-import EventFiltersForm from '@/components/events/EventFiltersForm.vue';
+import EventFilterPanel from '@/components/events/EventFilterPanel.vue';
 import type { EventFilterState } from '@/components/events/EventFiltersForm.vue';
 import EventFilterSheet from '@/components/events/EventFilterSheet.vue';
+import FilterButton from '@/components/events/FilterButton.vue';
 import {
     activeFilterCount,
     emptyState,
@@ -204,7 +204,6 @@ const pageViews = computed(() => [
     },
 ]);
 
-// On a phone the chips scroll sideways: keep the pressed one in view.
 const chipRow = ref<HTMLElement | null>(null);
 
 usePressedChipInView(chipRow, mine);
@@ -312,42 +311,39 @@ usePressedChipInView(chipRow, mine);
                     </div>
                 </div>
 
-                <div
-                    class="-mx-4 mt-3 scrollbar-none flex gap-2 overflow-x-auto fade-end px-4 pb-1 sm:mx-0 sm:flex-wrap sm:[mask-image:none] sm:px-0"
-                    ref="chipRow"
-                    role="group"
-                    :aria-label="t('events.index.quick')"
-                >
-                    <FilterChip
-                        class="xl:hidden"
-                        :icon="SlidersHorizontal"
+                <div class="mt-3 flex items-center gap-2">
+                    <FilterButton
+                        class="shrink-0 xl:hidden"
                         :count="filterCount"
-                        :pressed="false"
-                        @update:pressed="filtersOpen = true"
+                        @click="filtersOpen = true"
+                    />
+                    <!-- On a phone the chips scroll sideways beside the
+                         filter button, which stays put. -->
+                    <div
+                        ref="chipRow"
+                        class="-mr-4 scrollbar-none flex min-w-0 flex-1 gap-2 overflow-x-auto fade-end pr-4 pb-1 sm:mr-0 sm:flex-wrap sm:[mask-image:none] sm:pr-0"
+                        role="group"
+                        :aria-label="t('events.index.quick')"
                     >
-                        {{ t('events.index.filters') }}
-                    </FilterChip>
-                    <FilterChip :pressed="!mine" @update:pressed="setMine('')">
-                        {{ t('events.index.all') }}
-                    </FilterChip>
-                    <FilterChip
-                        :pressed="mine === 'invited'"
-                        @update:pressed="setMine('invited')"
-                    >
-                        {{ t('events.index.invitations') }}
-                    </FilterChip>
-                    <FilterChip
-                        :pressed="mine === 'going'"
-                        @update:pressed="setMine('going')"
-                    >
-                        {{ t('events.index.going') }}
-                    </FilterChip>
-                    <FilterChip
-                        :pressed="mine === 'hosting'"
-                        @update:pressed="setMine('hosting')"
-                    >
-                        {{ t('events.index.hosting') }}
-                    </FilterChip>
+                        <FilterChip
+                            :pressed="mine === 'invited'"
+                            @update:pressed="setMine('invited')"
+                        >
+                            {{ t('events.index.invitations') }}
+                        </FilterChip>
+                        <FilterChip
+                            :pressed="mine === 'going'"
+                            @update:pressed="setMine('going')"
+                        >
+                            {{ t('events.index.going') }}
+                        </FilterChip>
+                        <FilterChip
+                            :pressed="mine === 'hosting'"
+                            @update:pressed="setMine('hosting')"
+                        >
+                            {{ t('events.index.hosting') }}
+                        </FilterChip>
+                    </div>
                 </div>
 
                 <div
@@ -450,23 +446,20 @@ usePressedChipInView(chipRow, mine);
                             :day-href="calendarUrl('day', selected)"
                         />
                     </div>
-                    <section
-                        class="rounded-lg border border-line bg-surface p-4"
-                    >
-                        <h2 class="mb-4 text-kicker text-ink-muted uppercase">
-                            {{ t('events.filters.title') }}
-                        </h2>
-                        <EventFiltersForm
-                            v-model="asideState"
-                            compact
-                            :with-place-and-dates="false"
-                            :categories="props.categories"
-                            :friends="props.friends"
-                            :following="props.following"
-                            :friend-groups="props.friendGroups"
-                            :following-groups="props.followingGroups"
-                        />
-                    </section>
+                    <!-- Folded as on the list; under the day agenda, which
+                         belongs to the day picked in the grid. -->
+                    <EventFilterPanel
+                        v-model="asideState"
+                        :count="filterCount"
+                        :with-search="false"
+                        :with-place-and-dates="false"
+                        :categories="props.categories"
+                        :friends="props.friends"
+                        :following="props.following"
+                        :friend-groups="props.friendGroups"
+                        :following-groups="props.followingGroups"
+                        @clear="clearAll"
+                    />
                 </div>
             </aside>
         </div>

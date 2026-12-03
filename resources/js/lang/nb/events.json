@@ -30,13 +30,10 @@
         "list": "Liste",
         "calendar": "Kalender",
         "quick": "Hurtigfiltre",
-        "all": "Alle",
         "invitations": "Invitasjoner",
         "going": "Deltar",
         "hosting": "Arrangerer",
-        "thisWeekend": "Denne helgen",
         "nearMe": "I nærheten",
-        "filters": "Filtre",
         "waiting": "Venter på svar fra deg",
         "today": "I dag",
         "thisWeek": "Denne uken",
@@ -232,7 +229,9 @@
         "showAllPeople": "Vis alle {n}",
         "showFewerPeople": "Vis færre",
         "moreCategories": "Vis alle kategorier",
-        "fewerCategories": "Vis færre kategorier"
+        "fewerCategories": "Vis færre kategorier",
+        "active": "{n} filter på | {n} filtre på",
+        "buttonActive": "Filtre, {n} på | Filtre, {n} på"
     },
     "form": {
         "createTitle": "Opprett et arrangement",
