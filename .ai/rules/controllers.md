@@ -1,6 +1,8 @@
 ---
 paths:
   - app/Http/Controllers/EventController.php
+  - app/Http/Controllers/MessageSeenController.php
+  - app/Http/Controllers/EventGuestController.php
 ---
 
 # Controllers
@@ -10,3 +12,9 @@ The events index and search build one paginated query through App\Services\Event
 
 ## An event's host can be changed when it is edited; whoever moves it becomes its user_id
 Owner asked for it 2026-11-22. The edit form sends `organizer_id` (empty = the editor themself); left out of the request, the host is kept. A host may move the event to themself or to an organizer they speak for (403 otherwise). On a change the editor becomes `user_id`, also when they were not its maker: an organizer's event names that person as its spokesperson, and OrganizerDepartures and the cascade on events.user_id assume the user_id of an organizer's event speaks for it. `followers_notified_at` is reset and NotifyFollowersOfEvent is dispatched for a public event that is not over, so the new host's followers hear of it once (my choice, not the owner's). Comments already made as the old organizer keep its name.
+
+## Seen on a message is only ever deliberate
+Owner's decision 2026-12-03: there are no automatic read receipts and no setting for them (share_read_receipts and the ConversationRead broadcast are gone). A Seen mark is set and taken back with the Seen button (POST/DELETE messages/{conversation}/messages/{message}/seen); it notifies nobody, changes no unread count or list order, and only reaches the others quietly as MessageUpdated. Opening or reading a conversation tells no one anything.
+
+## The card's guest list follows the event page's rule
+GET events/{event}/guests returns the same people the event page shows the viewer (Event::attendeesVisibleTo: all for a host, else themself plus answers visible to them), host first, and ends each list with a plain count ("and 3 more", or "{n} people" when nobody is named) for those it leaves out, never saying why. 404 for a deleted event. The forwarders popup (EventForwarderController) uses the same PeopleRows component.

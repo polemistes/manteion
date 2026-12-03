@@ -15,6 +15,7 @@ paths:
   - app/Services/EventStartingPoints.php
   - app/Services/OrganizerDepartures.php
   - app/Services/EventFeedQuery.php
+  - app/Services/LeafletFeedQuery.php
 ---
 
 # Http Controllers
@@ -42,3 +43,9 @@ Owner's decision 2026-11-22. Stepping down (DELETE organizers/{organizer}/spokes
 
 ## Friends count as followers; muting is the only opt-out
 Owner's decision 2026-12-03: being friends means getting each other's public events (feed, Event::isVisibleTo, NotifyFollowersOfEvent) with no follow row. There is never a follow between friends: StoreFollowRequest refuses it, FriendshipController absorbs follows and follow requests (and their NewFollower notifications) on accept, and a migration cleared old ones. So friends never show among followers, and the only way to quieten a friend is muting (ContactTagPreference), which they cannot see. Don't add an "unfollow a friend" state or list friends as followers: either would let a friend tell they were muted.
+
+## Flyer mutes: per person, feed only
+A user may mute the flyers of a friend or someone they follow (contact_leaflet_mutes, User::leafletMutedContacts, PUT/DELETE contacts/{contact}/leaflet-mute, set in MuteDialog). It only takes that person's friends/followers flyers out of LeafletFeedQuery::visible(); the viewer's own, official and organizers' flyers stay, a flyer still opens from a link, and the muted person can never tell. Mutes are in the data export.
+
+## Forwarding an event: derived, never widening, silent
+Owner's decision 2026-12-03. U forwards E when U has an event_forwards row (the Forward button, public/searchable only, not the host: Event::isForwardableBy) or an answer friends may see (EventAttendee::scopeForwarding/forwards, beside isVisibleGiven). Derived on read, never copied, so answer changes need no syncing. Forwarding never widens who may see an event: owner_filter `forwarded` adds friends' forwards only within reachable() = visible() + openToAll events, with the host-mute conditions (whereHostNotMuted) applied there too, an attendee row winning. It notifies nobody. "Hosted by friends" (`friends`) and "Forwarded by friends" (`forwarded`) are separate tokens; forwarded_by_count is set only for events outside visible(), in a fixed number of queries.

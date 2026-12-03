@@ -5,6 +5,8 @@ paths:
   - resources/js/pages/events/Show.vue
   - 'resources/js/components/events/**'
   - resources/js/components/events/InviteDialog.vue
+  - resources/js/pages/events/Index.vue
+  - 'resources/js/components/**'
 ---
 
 # Maps
@@ -23,3 +25,9 @@ Owner's decision 2026-11-22: the host of an event answers like everyone else (al
 
 ## An invite list is a group of friends, not a new kind of list
 The owner asked for invite lists "based on an event's guests or made from scratch" (2026-11-22). They are the friend groups People already has (ContactGroup of type friend): the event page sends the inviter's groups as `inviteGroups` and InviteDialog offers each as a chip that ticks every member who can still be invited; a host makes one from an event with "Save guests as a group" (EventGuestGroupController, POST events/{event}/guest-group, Event::friendGuestIdsOf). A friend group holds friends only, so guests who are not the host's friends are left out, and an organizer's followers cannot be listed this way. Do not add a second list type beside groups. StoreEventInvitationRequest lets a spokesperson invite the hosting organizer's followers as well as their own friends, matching the candidates the dialog shows.
+
+## Where the event filters sit
+Owner's decision 2026-12-03: no filter bar. On xl the right-hand column starts with EventFilterPanel: the search field, then a folded "Filters" row (count, chevron) holding EventFiltersForm; it opens by itself on load when a form filter is on. Below xl the search field has a FilterButton beside it that opens EventFilterSheet. The chip row holds only Invitations, Going and Hosting. The calendar folds its panel the same way under the day agenda, without search, and puts the FilterButton before its chips. New filter options go inside EventFiltersForm, never as new chips.
+
+## A text button that should wrap needs shrink min-w-0
+resources/css/app.css gives every button flex-shrink: 0 on purpose, so buttons never squash. A button whose text should wrap inside a flex row (e.g. the card's "Forwarded by 3 of your friends") overflows its padding unless it carries `min-w-0 shrink`.
