@@ -64,7 +64,8 @@ let changes = 0;
 const askedDuring = new Map<string, number>();
 const readAt = new Map<string, number>();
 let changing = 0;
-let timer: ReturnType<typeof setTimeout> | undefined;
+let arrivalTimer: ReturnType<typeof setTimeout> | undefined;
+let changeTimer: ReturnType<typeof setTimeout> | undefined;
 let lastChangeRead = 0;
 let hiddenAt = 0;
 
@@ -98,6 +99,13 @@ function savesData(): boolean {
     );
 }
 
+/** A link to the page can be tapped: it is in the page and not hidden. */
+function hasLinkOnScreen(url: string): boolean {
+    return Array.from(
+        document.querySelectorAll<HTMLAnchorElement>(`a[href="${url}"]`),
+    ).some((link) => link.getClientRects().length > 0);
+}
+
 function read(url: string): void {
     const options = { method: 'get' } as const;
 
@@ -112,6 +120,11 @@ function read(url: string): void {
     router.prefetch(url, options, { cacheFor: KEPT_MS });
 }
 
+/**
+ * Reads the tab pages a tap could open from here: all of them beside the
+ * tab bar, only the list behind the back arrow in a conversation, none
+ * where a form fills the screen.
+ */
 function readAhead(): void {
     if (
         !signedIn ||
@@ -123,30 +136,36 @@ function readAhead(): void {
         return;
     }
 
-    tabUrls().forEach(read);
+    tabUrls().filter(hasLinkOnScreen).forEach(read);
 }
 
-function schedule(delay: number): void {
-    clearTimeout(timer);
-    timer = setTimeout(readAhead, delay);
+/** Soon after arriving somewhere (or coming back to the app). */
+function readSoon(): void {
+    clearTimeout(arrivalTimer);
+    arrivalTimer = setTimeout(readAhead, SETTLE_MS);
 }
 
-/** What was read ahead may no longer be how things are. */
+/**
+ * What was read ahead may no longer be how things are: it goes, and is
+ * read again once the changes have settled, but not often (a conversation
+ * changes something with every message).
+ */
 function forget(): void {
     changes++;
     readAt.clear();
     router.flushAll();
 
-    const wait = Math.max(
-        CHANGE_SETTLE_MS,
-        lastChangeRead + CHANGE_INTERVAL_MS - Date.now(),
+    clearTimeout(changeTimer);
+    changeTimer = setTimeout(
+        () => {
+            lastChangeRead = Date.now();
+            readAhead();
+        },
+        Math.max(
+            CHANGE_SETTLE_MS,
+            lastChangeRead + CHANGE_INTERVAL_MS - Date.now(),
+        ),
     );
-
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-        lastChangeRead = Date.now();
-        readAhead();
-    }, wait);
 }
 
 function idle(): Promise<void> {
@@ -219,7 +238,6 @@ export function setupQuickTabs(initialPage: Page): void {
         if (visit.method !== 'get' && !visit.prefetch) {
             changing++;
             forget();
-            clearTimeout(timer);
         }
     });
 
@@ -240,7 +258,6 @@ export function setupQuickTabs(initialPage: Page): void {
 
         if (wasSignedIn && !signedIn) {
             forget();
-            clearTimeout(timer);
 
             return;
         }
@@ -256,7 +273,7 @@ export function setupQuickTabs(initialPage: Page): void {
         }
 
         if (signedIn) {
-            schedule(SETTLE_MS);
+            readSoon();
             void loadScreens();
         }
     });
@@ -291,7 +308,6 @@ export function setupQuickTabs(initialPage: Page): void {
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState !== 'visible') {
             hiddenAt = Date.now();
-            clearTimeout(timer);
 
             return;
         }
@@ -300,10 +316,10 @@ export function setupQuickTabs(initialPage: Page): void {
             forget();
         }
 
-        schedule(SETTLE_MS);
+        readSoon();
     });
 
-    window.addEventListener('online', () => schedule(SETTLE_MS));
+    window.addEventListener('online', readSoon);
 
     // Whatever changes a list or a count: the person's own doing outside
     // Inertia (an answer, a follow, a setting), a message, a notification.
@@ -313,7 +329,7 @@ export function setupQuickTabs(initialPage: Page): void {
     watch(useBadges().badges, forget);
 
     if (signedIn) {
-        schedule(SETTLE_MS);
+        readSoon();
         void loadScreens();
     }
 }

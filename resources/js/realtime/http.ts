@@ -41,8 +41,8 @@ const changeListeners = new Set<() => void>();
 
 /**
  * Calls `listener` whenever a request through requestJson may have changed
- * something on the server (anything but a GET that got an answer), so what
- * was read ahead of it can be dropped (lib/quickTabs.ts). Returns a
+ * something on the server (anything but a GET: when it is sent, and when its
+ * answer is here), so what was read ahead of it can be dropped (lib/quickTabs.ts). Returns a
  * function that stops it.
  */
 export function onServerChange(listener: () => void): () => void {
@@ -92,7 +92,17 @@ export async function requestJson<T>(
     }
 
     const method = endpoint.method.toUpperCase();
+    const changes = method !== 'GET' && method !== 'HEAD';
+    const tellOfChange = (): void => {
+        if (changes) {
+            changeListeners.forEach((listener) => listener());
+        }
+    };
     let response: Response;
+
+    // Told twice: what is read from now on may be from before the change,
+    // and so may what is read until the answer is here.
+    tellOfChange();
 
     try {
         response = await fetch(endpoint.url, {
@@ -113,9 +123,7 @@ export async function requestJson<T>(
         );
     }
 
-    if (method !== 'GET' && method !== 'HEAD') {
-        changeListeners.forEach((listener) => listener());
-    }
+    tellOfChange();
 
     if (!response.ok) {
         throw new RequestError(
