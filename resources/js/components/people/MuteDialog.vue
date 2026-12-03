@@ -17,12 +17,17 @@ import type { Person } from './people';
  * subcategories narrows it to those. Invitations always show. Each change
  * saves at once.
  */
-const props = defineProps<{
-    person: Person | null;
-    categories: CategoryOption[];
-    tagIds: number[];
-    muteAll: boolean;
-}>();
+const props = withDefaults(
+    defineProps<{
+        person: Person | null;
+        categories: CategoryOption[];
+        tagIds: number[];
+        muteAll: boolean;
+        /** The page props that show what is muted, reloaded after each save. */
+        reload?: string[];
+    }>(),
+    { reload: () => ['friends', 'following'] },
+);
 
 const open = defineModel<boolean>('open', { default: false });
 
@@ -55,7 +60,7 @@ function save(): void {
         {
             preserveScroll: true,
             preserveState: true,
-            only: ['friends', 'following'],
+            only: props.reload,
             onError: () => toastError(t('settings.saveFailed')),
         },
     );

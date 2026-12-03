@@ -269,10 +269,10 @@ class Event extends Model
 
         if ($this->visibility === EventVisibility::Public) {
             // An organizer's public events reach its followers; a person's,
-            // the people following them.
+            // their friends and the people following them.
             return $this->organizer_id !== null
                 ? $user->followedOrganizerIds()->contains($this->organizer_id)
-                : $user->isFollowing($this->owner);
+                : $user->isFriendsWith($this->owner) || $user->isFollowing($this->owner);
         }
 
         return false;

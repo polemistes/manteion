@@ -45,7 +45,7 @@
     },
     "confirm": {
         "unfriendTitle": "Unfriend {name}?",
-        "unfriendBody": "You won’t see each other’s friends-only events any more. {name} isn’t told.",
+        "unfriendBody": "You stop getting each other’s public events and leaflets for friends. {name} isn’t told.",
         "unfollowTitle": "Unfollow {name}?",
         "unfollowBody": "Their public events stop showing in your feed.",
         "removeFollowerTitle": "Remove {name} as a follower?",

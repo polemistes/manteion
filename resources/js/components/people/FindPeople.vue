@@ -251,7 +251,9 @@ function followLabel(result: FindResult): string {
                     >
                         {{ friendLabel(result) }}
                     </Button>
+                    <!-- A friend's public events reach you anyway. -->
                     <Button
+                        v-if="result.friend_status !== 'friends'"
                         size="sm"
                         :variant="
                             result.follow_status === 'none'

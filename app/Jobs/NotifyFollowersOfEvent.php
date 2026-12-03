@@ -13,8 +13,9 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Collection;
 
 /**
- * Tells the owner's accepted followers about a newly published event,
- * honouring each follower's per-contact mutes. Runs off the request: with
+ * Tells the owner's friends and accepted followers about a newly published
+ * event, honouring each one's per-contact mutes (muting is the only way to
+ * stop hearing about a friend's events). Runs off the request: with
  * many followers this is one query for their preferences plus the sends,
  * none of which the publisher should wait for.
  */
@@ -51,7 +52,10 @@ class NotifyFollowersOfEvent implements ShouldQueue
 
         $followers = $event->owner->followers()
             ->wherePivot('status', FollowStatus::Accepted->value)
-            ->get();
+            ->get()
+            ->concat($event->owner->friends())
+            ->unique('id')
+            ->values();
 
         $mutedTagIdsByFollower = ContactTagPreference::query()
             ->where('contact_user_id', $event->user_id)

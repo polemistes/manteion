@@ -45,7 +45,7 @@
     },
     "confirm": {
         "unfriendTitle": "Fjerne {name} som venn?",
-        "unfriendBody": "Dere ser ikke lenger hverandres arrangementer for venner. {name} får ikke beskjed.",
+        "unfriendBody": "Dere slutter å få hverandres offentlige arrangementer og flyveblad for venner. {name} får ikke beskjed.",
         "unfollowTitle": "Slutte å følge {name}?",
         "unfollowBody": "De offentlige arrangementene deres forsvinner fra feeden din.",
         "removeFollowerTitle": "Fjerne {name} som følger?",

@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\FollowStatus;
+use App\Models\ContactTagPreference;
 use App\Models\Event;
 use App\Models\Follow;
 use App\Models\Friendship;
 use App\Models\Organizer;
+use App\Models\Tag;
 use App\Models\User;
 use App\Services\ActivityFeed;
 use App\Services\EventFeedQuery;
@@ -43,6 +45,22 @@ class UserProfileController extends Controller
             default => 'pending',
         };
 
+        // A friend's events reach the viewer without a follow; muting is
+        // how they keep some or all of them out, from this page too.
+        $mute = null;
+
+        if ($friendStatus === 'friends') {
+            $mutedTagIds = ContactTagPreference::query()
+                ->where('user_id', $viewer->id)
+                ->where('contact_user_id', $user->id)
+                ->pluck('tag_id');
+
+            $mute = [
+                'all' => $mutedTagIds->contains(null),
+                'tag_ids' => $mutedTagIds->filter()->map(fn (mixed $tagId) => (int) $tagId)->values()->all(),
+            ];
+        }
+
         $showFriends = $viewer->is($user) || $user->show_friends_list;
         $friends = $showFriends
             ? $user->friends()->filter(fn (User $friend) => $friend->appear_in_friends_lists)->values()
@@ -75,6 +93,8 @@ class UserProfileController extends Controller
             'friendship_id' => $friendStatus === 'none' ? null : $friendship?->id,
             'follow_status' => $followStatus,
             'follow_id' => $follow?->id,
+            'mute' => $mute,
+            'categories' => $mute === null ? [] : Tag::categoriesTree(),
             'friends' => $friends->map(fn (User $friend) => [
                 'id' => $friend->id,
                 'name' => $friend->name,

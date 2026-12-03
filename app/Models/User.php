@@ -325,10 +325,12 @@ class User extends Authenticatable
 
     public function isFriendsWith(User $user): bool
     {
+        // Both directions in one group, so "accepted" holds for either.
         return Friendship::query()
             ->accepted()
-            ->where(fn ($query) => $query->where('requester_id', $this->id)->where('addressee_id', $user->id))
-            ->orWhere(fn ($query) => $query->where('requester_id', $user->id)->where('addressee_id', $this->id))
+            ->where(fn ($query) => $query
+                ->where(fn ($query) => $query->where('requester_id', $this->id)->where('addressee_id', $user->id))
+                ->orWhere(fn ($query) => $query->where('requester_id', $user->id)->where('addressee_id', $this->id)))
             ->exists();
     }
 

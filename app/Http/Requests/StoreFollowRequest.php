@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Follow;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -49,6 +50,14 @@ class StoreFollowRequest extends FormRequest
 
                 if ($alreadyFollowing) {
                     $validator->errors()->add('user_id', __('messages.follow.already_following'));
+                }
+
+                // A friend's public events reach you already; muting is
+                // how to keep them out.
+                $target = User::find($this->integer('user_id'));
+
+                if ($target !== null && $this->user()->isFriendsWith($target)) {
+                    $validator->errors()->add('user_id', __('messages.follow.already_friends'));
                 }
             },
         ];

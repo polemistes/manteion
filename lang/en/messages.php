@@ -10,6 +10,7 @@ return [
     'follow' => [
         'cannot_follow_self' => 'You cannot follow yourself.',
         'already_following' => 'You are already following this user, or have a pending request.',
+        'already_friends' => 'You are friends, so their public events reach you already. Mute them to keep their events out.',
     ],
 
     'event' => [

@@ -45,7 +45,7 @@
         "endNote": "That’s everything coming up.",
         "seeCalendar": "See the calendar",
         "emptyTitle": "Nothing planned yet",
-        "emptyBody": "When friends invite you, or people you follow publish something, it shows up here.",
+        "emptyBody": "When friends or people you follow publish something, or invite you, it shows up here.",
         "noMatchesTitle": "No events match",
         "noMatchesBody": "Try fewer filters, or other dates.",
         "clearFilters": "Clear filters",
@@ -265,7 +265,7 @@
         "private": "Private",
         "privateHint": "Only the people you invite",
         "public": "Public",
-        "publicHint": "Your followers are told and can answer",
+        "publicHint": "Your friends and followers are told and can answer",
         "searchableNote": "Anyone can already find this event in search. Making it private hides it; making it public again brings it back.",
         "guestsCan": "Guests can",
         "inviteFriends": "Invite their friends",
@@ -295,7 +295,7 @@
         "removeImage": "Remove image",
         "host": "Host",
         "hostHint": "Yourself, or a venue or group you speak for.",
-        "hostChangedHint": "A public event is shown to the new host's followers, and they are told about it.",
+        "hostChangedHint": "A public event is shown to the new host's friends and followers, and they are told about it.",
         "hostYou": "You"
     },
     "import": {

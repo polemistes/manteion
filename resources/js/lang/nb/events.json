@@ -45,7 +45,7 @@
         "endNote": "Det var alt som kommer.",
         "seeCalendar": "Se kalenderen",
         "emptyTitle": "Ingenting planlagt ennå",
-        "emptyBody": "Når venner inviterer deg, eller folk du følger legger ut noe, dukker det opp her.",
+        "emptyBody": "Når venner eller folk du følger legger ut noe, eller inviterer deg, dukker det opp her.",
         "noMatchesTitle": "Ingen arrangementer passer",
         "noMatchesBody": "Prøv færre filtre eller andre datoer.",
         "clearFilters": "Fjern filtrene",
@@ -265,7 +265,7 @@
         "private": "Privat",
         "privateHint": "Bare de du inviterer",
         "public": "Offentlig",
-        "publicHint": "Følgerne dine får beskjed og kan svare",
+        "publicHint": "Vennene og følgerne dine får beskjed og kan svare",
         "searchableNote": "Alle kan allerede finne arrangementet i søk. Gjør du det privat, skjules det; gjør du det offentlig igjen, kommer det tilbake.",
         "guestsCan": "Gjestene kan",
         "inviteFriends": "Invitere vennene sine",
@@ -295,7 +295,7 @@
         "removeImage": "Fjern bildet",
         "host": "Arrangør",
         "hostHint": "Deg selv, eller et sted eller en gruppe du taler for.",
-        "hostChangedHint": "Et offentlig arrangement vises for følgerne til den nye arrangøren, og de får beskjed om det.",
+        "hostChangedHint": "Et offentlig arrangement vises for vennene og følgerne til den nye arrangøren, og de får beskjed om det.",
         "hostYou": "Deg"
     },
     "import": {

@@ -35,8 +35,10 @@ class EventFeedQuery
     /**
      * Every event the viewer may see in their list: their own, those they
      * have an attendee row for (invited, or responded to), and public ones
-     * from people they follow — minus followed contacts they muted fully,
-     * and minus events tagged with something they muted for that contact.
+     * from their friends and the people they follow — minus contacts they
+     * muted fully, and minus events tagged with something they muted for
+     * that contact. A friend counts as followed: muting is how a friend's
+     * events are kept out.
      * An attendee row always wins over a mute: an explicit invitation is
      * never hidden.
      *
@@ -53,9 +55,10 @@ class EventFeedQuery
             ->all();
 
         $organizerIds = $this->viewer->organizerIds()->all();
+        $friendIds = $this->viewer->friendIds()->all();
 
         return $this->base()
-            ->where(function (Builder $query) use ($viewerId, $fullyMutedContactIds, $organizerIds) {
+            ->where(function (Builder $query) use ($viewerId, $fullyMutedContactIds, $organizerIds, $friendIds) {
                 $query->where('user_id', $viewerId)
                     ->orWhereHas('attendees', fn (Builder $attendees) => $attendees->where('user_id', $viewerId))
                     // A spokesperson sees everything of their organizers.
@@ -64,14 +67,17 @@ class EventFeedQuery
                     ->orWhere(fn (Builder $query) => $query
                         ->whereIn('visibility', [EventVisibility::Public->value, EventVisibility::Searchable->value])
                         ->whereIn('organizer_id', DB::table('organizer_follows')->select('organizer_id')->where('user_id', $viewerId)))
-                    // A person's public events reach the people following them.
-                    ->orWhere(function (Builder $query) use ($viewerId, $fullyMutedContactIds) {
+                    // A person's public events reach their friends and the
+                    // people following them.
+                    ->orWhere(function (Builder $query) use ($viewerId, $fullyMutedContactIds, $friendIds) {
                         $query->whereIn('visibility', [EventVisibility::Public->value, EventVisibility::Searchable->value])
                             ->whereNull('organizer_id')
-                            ->whereIn('user_id', Follow::query()
-                                ->select('followed_id')
-                                ->where('follower_id', $viewerId)
-                                ->where('status', FollowStatus::Accepted))
+                            ->where(fn (Builder $owners) => $owners
+                                ->whereIn('user_id', $friendIds)
+                                ->orWhereIn('user_id', Follow::query()
+                                    ->select('followed_id')
+                                    ->where('follower_id', $viewerId)
+                                    ->where('status', FollowStatus::Accepted)))
                             ->whereNotIn('user_id', $fullyMutedContactIds)
                             ->whereNotExists(fn (QueryBuilder $muted) => $muted
                                 ->select(DB::raw(1))

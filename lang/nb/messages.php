@@ -10,6 +10,7 @@ return [
     'follow' => [
         'cannot_follow_self' => 'Du kan ikke følge deg selv.',
         'already_following' => 'Du følger allerede denne brukeren, eller har en forespørsel som venter.',
+        'already_friends' => 'Dere er venner, så de offentlige arrangementene deres når deg allerede. Demp dem for å holde arrangementene unna.',
     ],
 
     'event' => [

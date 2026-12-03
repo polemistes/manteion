@@ -138,7 +138,7 @@
                 "description": "When someone comments on an event you host"
             },
             "followed_events": {
-                "title": "New events from people you follow",
+                "title": "New events from friends and people you follow",
                 "description": "When they publish an event"
             },
             "friend_requests": {

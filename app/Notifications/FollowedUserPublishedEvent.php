@@ -8,7 +8,7 @@ use App\Models\Event;
 use App\Models\User;
 
 /**
- * Someone the recipient follows published an event (see
+ * A friend of the recipient's, or someone they follow, published an event (see
  * App\Jobs\NotifyFollowersOfEvent).
  */
 class FollowedUserPublishedEvent extends ActivityNotification

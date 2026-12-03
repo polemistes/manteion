@@ -2,10 +2,9 @@
 import { Link, router } from '@inertiajs/vue3';
 import {
     ArrowLeft,
+    BellOff,
     Check,
     ChevronDown,
-    Eye,
-    EyeOff,
     MessageCircle,
     Pencil,
     UserCheck,
@@ -14,6 +13,7 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import MuteDialog from '@/components/people/MuteDialog.vue';
 import { messagePerson } from '@/components/people/people';
 import PageContainer from '@/components/shell/PageContainer.vue';
 import PageHeader from '@/components/shell/PageHeader.vue';
@@ -26,7 +26,13 @@ import MenuSeparator from '@/components/ui/MenuSeparator.vue';
 import SectionHeader from '@/components/ui/SectionHeader.vue';
 import Tag from '@/components/ui/Tag.vue';
 import { confirmAction } from '@/composables/useConfirm';
-import type { AttendanceStatus, EventCover, OrganizerSummary } from '@/events';
+import type {
+    AttendanceStatus,
+    CategoryOption,
+    EventCover,
+    OrganizerSummary,
+    TagOption,
+} from '@/events';
 import { useDates } from '@/lib/dates';
 import { toast, toastError } from '@/lib/toast';
 import { index as contactsIndex } from '@/routes/contacts';
@@ -62,6 +68,9 @@ const props = defineProps<{
     friendship_id: number | null;
     follow_status: 'none' | 'pending' | 'following';
     follow_id: number | null;
+    /** What the viewer mutes of a friend's events; null for anyone else. */
+    mute: { all: boolean; tag_ids: number[] } | null;
+    categories: CategoryOption[];
     friends: {
         id: number;
         name: string;
@@ -84,7 +93,7 @@ const props = defineProps<{
     }[];
 }>();
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 const dates = useDates();
 
 const busy = ref(false);
@@ -184,6 +193,40 @@ async function stopFollowing(): Promise<void> {
         ),
     );
 }
+
+// A friend's events reach you without following them; muting keeps some
+// or all of them out, and the friend is not told.
+const muteOpen = ref(false);
+
+const mutedHint = computed((): string | undefined => {
+    if (!props.mute) {
+        return undefined;
+    }
+
+    if (props.mute.all) {
+        return t('people.mutedAll');
+    }
+
+    const tags = new Map<number, TagOption>();
+
+    for (const category of props.categories) {
+        tags.set(category.id, category);
+        category.children.forEach((child) => tags.set(child.id, child));
+    }
+
+    const names = props.mute.tag_ids
+        .map((id) => tags.get(id))
+        .filter((tag): tag is TagOption => tag !== undefined)
+        .map((tag) =>
+            te(`categories.${tag.slug}`)
+                ? t(`categories.${tag.slug}`)
+                : tag.name,
+        );
+
+    return names.length
+        ? t('people.muted', { names: names.join(', ') })
+        : undefined;
+});
 
 const SHOWN_FRIENDS = 12;
 const allFriends = ref(false);
@@ -303,29 +346,14 @@ function eventStatus(status: AttendanceStatus | null): string | null {
                                     />
                                 </Button>
                             </template>
-                            <!-- Following a friend lives in this menu, so a
-                                 friend's actions fit one row on a phone. -->
+                            <!-- A friend's events reach you without a
+                                 follow; muting keeps them out. -->
                             <MenuItem
-                                v-if="props.follow_status === 'none'"
-                                :icon="Eye"
-                                :disabled="busy"
-                                @select="follow"
+                                :icon="BellOff"
+                                :hint="mutedHint"
+                                @select="muteOpen = true"
                             >
-                                {{ t('people.find.follow') }}
-                            </MenuItem>
-                            <MenuItem
-                                v-else
-                                :icon="EyeOff"
-                                :disabled="busy"
-                                @select="stopFollowing"
-                            >
-                                {{
-                                    props.follow_status === 'pending'
-                                        ? t(
-                                              'people.profile.cancelFollowRequest',
-                                          )
-                                        : t('people.menu.unfollow')
-                                }}
+                                {{ t('people.menu.mute') }}
                             </MenuItem>
                             <MenuSeparator />
                             <MenuItem
@@ -511,4 +539,14 @@ function eventStatus(status: AttendanceStatus | null): string | null {
             {{ t('people.profile.nothingToShow', { name: name }) }}
         </p>
     </PageContainer>
+
+    <MuteDialog
+        v-if="props.mute"
+        v-model:open="muteOpen"
+        :person="props.profile"
+        :categories="props.categories"
+        :tag-ids="props.mute.tag_ids"
+        :mute-all="props.mute.all"
+        :reload="['mute']"
+    />
 </template>
