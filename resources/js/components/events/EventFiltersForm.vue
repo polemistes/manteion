@@ -29,10 +29,12 @@ export interface EventFilterState {
     near_label: string | null;
     /** Only with a near point: how far out to look. */
     within_km: number | null;
+    /** '' by start (or distance), 'added' the most recently added first. */
+    sort: string;
 }
 
 /**
- * The full set of event filters: dates, who hosts or forwards it,
+ * The full set of event filters: dates, the order, who hosts or forwards it,
  * categories, contact groups, and location (a place or near me, and how
  * far). Used in the Filters
  * sheet (applied with "Show events") and in the desktop aside (applied as
@@ -45,7 +47,7 @@ const props = withDefaults(
         followingGroups: GroupOption[];
         /** In a narrow aside: the date fields stack. */
         compact?: boolean;
-        /** The calendar picks its own dates and has no distance order. */
+        /** The calendar picks its own dates and has no order of its own. */
         withPlaceAndDates?: boolean;
     }>(),
     { compact: false, withPlaceAndDates: true },
@@ -213,6 +215,7 @@ function setFollowed(on: boolean): void {
 }
 
 const whoId = useId();
+const orderId = useId();
 
 const groups = computed(() => [
     ...props.friendGroups,
@@ -248,6 +251,32 @@ const groups = computed(() => [
                         patch({ end_date: String($event ?? '') })
                     "
                 />
+            </div>
+        </section>
+
+        <section v-if="props.withPlaceAndDates">
+            <h3 :id="orderId" class="mb-2.5 font-semibold text-ink">
+                {{ t('events.filters.order') }}
+            </h3>
+            <div
+                class="flex flex-wrap gap-2"
+                role="group"
+                :aria-labelledby="orderId"
+            >
+                <FilterChip
+                    small
+                    :pressed="model.sort === ''"
+                    @update:pressed="patch({ sort: '' })"
+                >
+                    {{ t('events.filters.byDate') }}
+                </FilterChip>
+                <FilterChip
+                    small
+                    :pressed="model.sort === 'added'"
+                    @update:pressed="patch({ sort: $event ? 'added' : '' })"
+                >
+                    {{ t('events.filters.recentlyAdded') }}
+                </FilterChip>
             </div>
         </section>
 

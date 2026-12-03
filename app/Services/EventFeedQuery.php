@@ -423,17 +423,23 @@ class EventFeedQuery
     }
 
     /**
-     * Orders nearest-first, events without coordinates last. The ordering
-     * uses an equirectangular approximation (plain arithmetic, so it runs
-     * on SQLite and MySQL alike); the exact distance shown to the user is
-     * computed afterwards for the rows on the page.
+     * Orders the list: the most recently added first when $newestAdded
+     * (the filter's "Recently added"), otherwise by start, or nearest-first
+     * with a near point, events without coordinates last. The distance
+     * ordering uses an equirectangular approximation (plain arithmetic, so
+     * it runs on SQLite and MySQL alike); the exact distance shown to the
+     * user is computed afterwards for the rows on the page.
      *
      * @param  Builder<Event>  $query
      * @param  array{0: float, 1: float}|null  $nearPoint
      * @return Builder<Event>
      */
-    public function ordered(Builder $query, ?array $nearPoint): Builder
+    public function ordered(Builder $query, ?array $nearPoint, bool $newestAdded = false): Builder
     {
+        if ($newestAdded) {
+            return $query->orderByDesc('created_at')->orderByDesc('id');
+        }
+
         if ($nearPoint === null) {
             return $query->orderBy('starts_at')->orderBy('id');
         }

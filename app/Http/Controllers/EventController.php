@@ -81,7 +81,8 @@ class EventController extends Controller
             $feed->withinKm($query, $nearPoint, $radius);
         }
 
-        $events = $feed->ordered($query, $nearPoint)->paginate(self::PER_PAGE)->withQueryString();
+        $sort = $request->string('sort')->toString() === 'added' ? 'added' : null;
+        $events = $feed->ordered($query, $nearPoint, $sort === 'added')->paginate(self::PER_PAGE)->withQueryString();
 
         return Inertia::render('events/Index', [
             'events' => $this->summarizeEvents($events->getCollection(), $user, $nearPoint, $this->forwardedCounts($feed, $request, $events->getCollection())),
@@ -92,6 +93,7 @@ class EventController extends Controller
             'filters' => [
                 ...$request->only(['tags', 'owner_filter', 'group_id', 'near_lat', 'near_lng', 'near_label', 'mine', 'q']),
                 'within_km' => $radius,
+                'sort' => $sort,
                 'start_date' => $startDateFilter,
                 'end_date' => $endDateFilter,
             ],

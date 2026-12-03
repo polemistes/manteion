@@ -439,7 +439,7 @@ function eventStatus(status: AttendanceStatus | null): string | null {
                 :meta="String(props.friends.length)"
             />
             <ul
-                class="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-6"
+                class="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-3 gap-y-5"
             >
                 <li v-for="friend in shownFriends" :key="friend.id">
                     <Link
@@ -479,7 +479,7 @@ function eventStatus(status: AttendanceStatus | null): string | null {
                 :meta="String(props.organizers.length)"
             />
             <ul
-                class="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-6"
+                class="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-3 gap-y-5"
             >
                 <li v-for="organizer in props.organizers" :key="organizer.id">
                     <Link

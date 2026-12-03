@@ -16,6 +16,7 @@ export function stateFromFilters(
         near_lng: filters.near_lng ? Number(filters.near_lng) : null,
         near_label: filters.near_label ?? null,
         within_km: filters.within_km ? Number(filters.within_km) : null,
+        sort: filters.sort === 'added' ? 'added' : '',
     };
 }
 
@@ -63,6 +64,10 @@ export function queryFromState(
         }
     }
 
+    if (state.sort) {
+        query.sort = state.sort;
+    }
+
     for (const [key, value] of Object.entries(extra)) {
         if (value) {
             query[key] = value;
@@ -85,7 +90,8 @@ export function activeFilterCount(
             ? 1
             : 0) +
         (state.near_lat !== null ? 1 : 0) +
-        (state.near_lat !== null && state.within_km !== null ? 1 : 0)
+        (state.near_lat !== null && state.within_km !== null ? 1 : 0) +
+        (state.sort ? 1 : 0)
     );
 }
 
@@ -101,5 +107,6 @@ export function emptyState(today: string): EventFilterState {
         near_lng: null,
         near_label: null,
         within_km: null,
+        sort: '',
     };
 }

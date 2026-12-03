@@ -131,8 +131,9 @@ const sections = computed<FeedSection[]>(() => {
         (event) => !waiting.value.length || !invitationIds.value.has(event.id),
     );
 
-    // Sorted by distance, or narrowed by a search: one plain list.
-    if (isNear.value || query.value.trim()) {
+    // Sorted by distance or by when they were added, or narrowed by a
+    // search: one plain list.
+    if (isNear.value || state.value.sort || query.value.trim()) {
         return events.length ? [{ key: 'all', title: null, events }] : [];
     }
 
@@ -306,7 +307,13 @@ const views = computed(() => [
                         />
                         <ul
                             class="flex flex-col gap-3"
-                            :class="section.title ? '' : 'mt-6 xl:mt-10'"
+                            :class="
+                                section.title
+                                    ? ''
+                                    : waiting.length
+                                      ? 'mt-6'
+                                      : 'mt-6 xl:mt-10'
+                            "
                         >
                             <li v-for="event in section.events" :key="event.id">
                                 <EventCard :event="event" />

@@ -621,3 +621,23 @@ test('the forwarded list costs the same number of queries for three events as fo
     $addForwarded(9);
     expect($queriesFor())->toBe($withThree);
 });
+
+test('the list can show the most recently added events first instead of the soonest', function () {
+    $viewer = User::factory()->create();
+    $addedFirst = Event::factory()->create(['user_id' => $viewer->id, 'starts_at' => now()->addDays(2), 'created_at' => now()->subDays(3)]);
+    $addedLast = Event::factory()->create(['user_id' => $viewer->id, 'starts_at' => now()->addDays(9), 'created_at' => now()->subDay()]);
+    $addedBetween = Event::factory()->create(['user_id' => $viewer->id, 'starts_at' => now()->addDays(5), 'created_at' => now()->subDays(2)]);
+
+    $this->actingAs($viewer)->get('/events')
+        ->assertInertia(fn ($page) => $page
+            ->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$addedFirst->id, $addedBetween->id, $addedLast->id])
+            ->where('filters.sort', null));
+
+    $this->actingAs($viewer)->get('/events?sort=added')
+        ->assertInertia(fn ($page) => $page
+            ->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$addedLast->id, $addedBetween->id, $addedFirst->id])
+            ->where('filters.sort', 'added'));
+
+    $this->actingAs($viewer)->get('/events?sort=nonsense')
+        ->assertInertia(fn ($page) => $page->where('filters.sort', null));
+});

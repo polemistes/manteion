@@ -102,6 +102,8 @@ export interface EventFilterValues {
     near_lat?: string;
     near_lng?: string;
     within_km?: number | null;
+    /** 'added': the most recently added first, instead of by start. */
+    sort?: string | null;
     start_date?: string;
     end_date?: string;
 }
