@@ -12,6 +12,7 @@ import { useDates } from '@/lib/dates';
 import { usePlaces } from '@/lib/places';
 import { show as eventsShow } from '@/routes/events';
 import AttendanceVisibilityDialog from './AttendanceVisibilityDialog.vue';
+import EventGuestsDialog from './EventGuestsDialog.vue';
 import LocalTime from './LocalTime.vue';
 import RsvpControl from './RsvpControl.vue';
 import RsvpStatusPill from './RsvpStatusPill.vue';
@@ -25,7 +26,8 @@ import { useRsvp } from './useRsvp';
  * list); a poster is always shown whole, and nothing is laid over it;
  * without an image the date stands in. The action follows the viewer's
  * answer: the three pills until they have given one, their answer after;
- * the host answers like anyone, and has Invite beside it.
+ * the host answers like anyone, and has Invite beside it. The faces and
+ * "x going" / "y maybe" open the guest list instead of the event.
  */
 const props = withDefaults(
     defineProps<{
@@ -77,6 +79,17 @@ const status = computed({
 });
 
 const visibilityOpen = ref(false);
+
+// The guest list, mounted the first time it is asked for.
+const guestsAsked = ref(false);
+const guestsOpen = ref(false);
+const guestsTab = ref<'going' | 'maybe'>('going');
+
+function openGuests(tab: 'going' | 'maybe'): void {
+    guestsTab.value = tab;
+    guestsAsked.value = true;
+    guestsOpen.value = true;
+}
 
 const when = computed(() =>
     props.event.ends_at
@@ -274,38 +287,68 @@ const layout = computed(
                     shape === 'none' ? '@lg:px-5 @lg:pb-[18px]' : '',
                 ]"
             >
-                <span class="flex min-w-0 items-center gap-2.5">
-                    <AvatarStack
-                        v-if="props.event.going.length"
-                        :people="props.event.going"
-                        :total="props.event.attending_count"
-                        :size="28"
-                    />
-                    <span class="text-meta text-ink-muted">
-                        <template
-                            v-if="
-                                props.event.attending_count ||
-                                props.event.interested_count
+                <!-- Who's going: buttons above the card's link that open
+                     the guest list (a count of zero has nothing to open). -->
+                <span
+                    class="flex min-w-0 items-center gap-1.5 text-meta text-ink-muted"
+                >
+                    <template
+                        v-if="
+                            props.event.attending_count ||
+                            props.event.interested_count
+                        "
+                    >
+                        <component
+                            :is="
+                                props.event.attending_count ? 'button' : 'span'
+                            "
+                            :type="
+                                props.event.attending_count
+                                    ? 'button'
+                                    : undefined
+                            "
+                            class="group/going flex min-w-0 items-center gap-2.5"
+                            :class="
+                                props.event.attending_count
+                                    ? 'relative z-10 after:absolute after:inset-x-0 after:-inset-y-2'
+                                    : ''
+                            "
+                            @click="
+                                props.event.attending_count &&
+                                openGuests('going')
                             "
                         >
-                            <span class="font-semibold text-ink">{{
-                                t('events.card.going', {
-                                    n: props.event.attending_count,
-                                })
-                            }}</span>
-                            <template v-if="props.event.interested_count">
-                                ·
+                            <AvatarStack
+                                v-if="props.event.going.length"
+                                :people="props.event.going"
+                                :total="props.event.attending_count"
+                                :size="28"
+                            />
+                            <span
+                                class="font-semibold text-ink underline-offset-2 group-hover/going:underline"
+                                >{{
+                                    t('events.card.going', {
+                                        n: props.event.attending_count,
+                                    })
+                                }}</span
+                            >
+                        </component>
+                        <template v-if="props.event.interested_count">
+                            <span aria-hidden="true">·</span>
+                            <button
+                                type="button"
+                                class="relative z-10 underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-2 hover:underline"
+                                @click="openGuests('maybe')"
+                            >
                                 {{
                                     t('events.card.maybe', {
                                         n: props.event.interested_count,
                                     })
-                                }}</template
-                            >
+                                }}
+                            </button>
                         </template>
-                        <template v-else>{{
-                            t('events.card.noOneYet')
-                        }}</template>
-                    </span>
+                    </template>
+                    <template v-else>{{ t('events.card.noOneYet') }}</template>
                 </span>
 
                 <Button
@@ -333,6 +376,15 @@ const layout = computed(
                 </div>
             </div>
         </div>
+
+        <EventGuestsDialog
+            v-if="guestsAsked"
+            v-model:open="guestsOpen"
+            :event-id="props.event.id"
+            :tab="guestsTab"
+            :going-count="props.event.attending_count"
+            :maybe-count="props.event.interested_count"
+        />
 
         <AttendanceVisibilityDialog
             v-model:open="visibilityOpen"

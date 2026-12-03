@@ -253,6 +253,29 @@ class Event extends Model
         return $this->attendees->firstWhere('user_id', $user->id);
     }
 
+    /**
+     * The attendees the viewer may see listed, on the event page and in the
+     * guest list from a card: all of them for a host, otherwise the viewer
+     * themselves and those whose answer is shown to the viewer. One who
+     * limited who sees their answer is left out entirely for viewers outside
+     * it, not merely shown without a status: being listed at all reveals
+     * that they were invited.
+     *
+     * @return Collection<int, EventAttendee>
+     */
+    public function attendeesVisibleTo(User $viewer): Collection
+    {
+        if ($this->isHostedBy($viewer)) {
+            return $this->attendees->values();
+        }
+
+        $friendIds = $viewer->friendIds();
+
+        return $this->attendees
+            ->filter(fn (EventAttendee $attendee) => $attendee->user_id === $viewer->id || $attendee->isVisibleGiven($friendIds))
+            ->values();
+    }
+
     public function isVisibleTo(User $user): bool
     {
         if ($this->isHostedBy($user)) {

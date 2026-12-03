@@ -4,10 +4,9 @@ import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import Avatar from '@/components/ui/Avatar.vue';
-import ListRow from '@/components/ui/ListRow.vue';
 import SegmentedControl from '@/components/ui/SegmentedControl.vue';
-import Tag from '@/components/ui/Tag.vue';
 import { show as usersShow } from '@/routes/users';
+import PeopleRows from './PeopleRows.vue';
 
 interface Person {
     id: number;
@@ -217,36 +216,7 @@ function openList(): void {
                 :label="t('events.show.guestList')"
                 class="mb-4"
             />
-            <div class="overflow-hidden rounded-lg border border-line">
-                <ListRow
-                    v-for="person in groups[listTab]"
-                    :key="person.id"
-                    :as="Link"
-                    :href="usersShow(person.id).url"
-                    interactive
-                    :title="person.name"
-                    :sub="`@${person.username}`"
-                    :inset="74"
-                >
-                    <template #leading>
-                        <Avatar
-                            :name="person.name"
-                            :src="person.avatar_url"
-                            :size="44"
-                            decorative
-                        />
-                    </template>
-                    <template v-if="person.id === props.host.id" #trailing>
-                        <Tag tone="host">{{ t('events.show.hostTag') }}</Tag>
-                    </template>
-                </ListRow>
-                <p
-                    v-if="!groups[listTab].length"
-                    class="px-4 py-6 text-center text-ink-muted"
-                >
-                    {{ t('events.show.noOne') }}
-                </p>
-            </div>
+            <PeopleRows :people="groups[listTab]" :host-id="props.host.id" />
         </AppDialog>
     </section>
 </template>

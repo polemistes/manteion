@@ -90,6 +90,8 @@
         "cantGo": "Can’t go",
         "noOne": "No one here yet.",
         "guestList": "Guest list",
+        "andMore": "and {n} more",
+        "moreHidden": "{n} person | {n} people",
         "hostTag": "Host",
         "comments": "Comments",
         "commentPlaceholder": "Write a comment…",

@@ -90,6 +90,8 @@
         "cantGo": "Kan ikke",
         "noOne": "Ingen her ennå.",
         "guestList": "Gjesteliste",
+        "andMore": "og {n} til",
+        "moreHidden": "{n} person | {n} personer",
         "hostTag": "Vert",
         "comments": "Kommentarer",
         "commentPlaceholder": "Skriv en kommentar …",

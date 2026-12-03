@@ -260,15 +260,9 @@ class EventController extends Controller
 
         $isOwner = $event->isHostedBy($viewer);
         $attendee = $event->attendeeFor($viewer);
-        $viewerFriendIds = $viewer->friendIds();
         $canInvite = Gate::allows('invite', $event);
 
-        // An attendee who limited their visibility is left out entirely for
-        // viewers outside it, not merely shown without a status: being
-        // listed at all reveals that they were invited.
-        $visibleAttendees = $event->attendees
-            ->filter(fn (EventAttendee $attendee) => $isOwner || $attendee->user_id === $viewer->id || $attendee->isVisibleGiven($viewerFriendIds))
-            ->values();
+        $visibleAttendees = $event->attendeesVisibleTo($viewer);
 
         // The comment policy reads the comment's event; hand it this loaded
         // instance so no comment re-fetches the event and its attendees.
