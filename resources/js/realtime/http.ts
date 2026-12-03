@@ -37,6 +37,22 @@ export function socketId(): string | null {
     }
 }
 
+const changeListeners = new Set<() => void>();
+
+/**
+ * Calls `listener` whenever a request through requestJson may have changed
+ * something on the server (anything but a GET that got an answer), so what
+ * was read ahead of it can be dropped (lib/quickTabs.ts). Returns a
+ * function that stops it.
+ */
+export function onServerChange(listener: () => void): () => void {
+    changeListeners.add(listener);
+
+    return () => {
+        changeListeners.delete(listener);
+    };
+}
+
 /**
  * Calls one of the app's JSON endpoints as the signed-in page: the CSRF
  * token from the XSRF-TOKEN cookie, `Accept: application/json` (so Laravel
@@ -95,6 +111,10 @@ export async function requestJson<T>(
             0,
             `${method} ${endpoint.url} failed: ${String(error)}`,
         );
+    }
+
+    if (method !== 'GET' && method !== 'HEAD') {
+        changeListeners.forEach((listener) => listener());
     }
 
     if (!response.ok) {

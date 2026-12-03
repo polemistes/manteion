@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { Bell, Calendar, MessageCircle, Newspaper, Users } from '@lucide/vue';
 import type { Component } from 'vue';
 import { computed, ref } from 'vue';
@@ -64,6 +64,80 @@ export function rememberTab(url: string): void {
 }
 
 /**
+ * Where a visit that is under way is going. The navigation lights that
+ * section up at once, so a tap shows before the server has answered.
+ */
+const pendingUrl = ref<string | null>(null);
+
+/** A visit that never ends (a lost connection) gives the navigation back. */
+const PENDING_LIMIT_MS = 15_000;
+
+let pendingTimer: ReturnType<typeof setTimeout> | undefined;
+
+function point(url: string | null): void {
+    clearTimeout(pendingTimer);
+    pendingUrl.value = url;
+
+    if (url !== null) {
+        pendingTimer = setTimeout(() => point(null), PENDING_LIMIT_MS);
+    }
+}
+
+/**
+ * Follows the visits: a page asked for (not a reload of part of this one,
+ * a background request or a page read ahead) is where the navigation
+ * points until it has arrived or been given up. Call once, on the client
+ * (app.ts).
+ */
+export function setupNavigationFeedback(): void {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    // "before" rather than "start": a visit that is answered from a page
+    // read ahead (lib/quickTabs.ts) sends no request of its own.
+    router.on('before', (event) => {
+        const visit = event.detail.visit;
+
+        if (
+            visit.method !== 'get' ||
+            visit.prefetch ||
+            visit.async ||
+            visit.only.length > 0 ||
+            visit.except.length > 0
+        ) {
+            return;
+        }
+
+        // Once every listener has had its say: the form that asks before
+        // it is left (useLeaveGuard) stops the visit here.
+        queueMicrotask(() => {
+            if (!event.defaultPrevented) {
+                point(visit.url.pathname + visit.url.search);
+            }
+        });
+    });
+
+    router.on('navigate', () => point(null));
+
+    router.on('finish', (event) => {
+        const visit = event.detail.visit;
+
+        // Only its own: a visit that another one interrupted ends after
+        // the other has begun.
+        if (
+            !visit.prefetch &&
+            pendingUrl.value === visit.url.pathname + visit.url.search
+        ) {
+            point(null);
+        }
+    });
+
+    router.on('networkError', () => point(null));
+    router.on('httpException', () => point(null));
+}
+
+/**
  * The app's sections with their live badges, for the tab bar, rail and
  * sidebar alike. The phone tab bar leaves Activity out (it is the bell in
  * the top bar); the rail and sidebar show it as an item.
@@ -73,8 +147,10 @@ export function useNavigation() {
     const page = usePage();
     const { badges } = useBadges();
 
+    const shownUrl = computed(() => pendingUrl.value ?? page.url);
+
     const items = computed<NavItem[]>(() => {
-        const url = page.url;
+        const url = shownUrl.value;
 
         return [
             {
@@ -135,7 +211,7 @@ export function useNavigation() {
 
     /** The phone's tab bar: Activity is the bell, so it keeps the last tab lit. */
     const tabItems = computed(() => {
-        const onActivity = inSection(page.url, 'activity');
+        const onActivity = inSection(shownUrl.value, 'activity');
 
         return items.value
             .filter((item) => item.key !== 'activity')

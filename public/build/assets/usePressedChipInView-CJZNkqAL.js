@@ -1,0 +1,1 @@
+import{Bt as e,Qt as t,Rt as n}from"./TestTag-CuF6XvsU.js";function r(r,i){function a(){r.value?.querySelector(`[aria-pressed="true"]`)?.scrollIntoView({block:`nearest`,inline:`nearest`})}e(a),t(i,()=>n(a))}export{r as t};
