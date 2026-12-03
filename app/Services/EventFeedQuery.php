@@ -336,6 +336,24 @@ class EventFeedQuery
     }
 
     /**
+     * The events a person forwards (by button or by an answer friends may
+     * see) that the viewer may reach, for their profile. Only a friend's
+     * forwards reach the viewer, so the profile asks for a friend's (or the
+     * viewer's own). Events they host themselves are left out: the profile
+     * lists those already.
+     *
+     * @return Builder<Event>
+     */
+    public function forwardedBy(User $forwarder): Builder
+    {
+        return $this->reachable()
+            ->where(fn (Builder $query) => $this->whereForwardedBy($query, [$forwarder->id]))
+            ->where(fn (Builder $query) => $query
+                ->where('user_id', '!=', $forwarder->id)
+                ->orWhereNotNull('organizer_id'));
+    }
+
+    /**
      * An organizer's events that the viewer may see, for its page.
      *
      * @return Builder<Event>

@@ -107,3 +107,28 @@ test('a profile counts the friends you have in common', function () {
     $this->actingAs($owner)->get("/users/{$owner->id}")
         ->assertInertia(fn ($page) => $page->where('mutual_count', null));
 });
+
+test('a friend\'s profile lists the upcoming events they forward, but not to someone who only follows them', function () {
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    $follower = User::factory()->create();
+    $host = User::factory()->create(['name' => 'Hanne Host']);
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+    Follow::factory()->create(['follower_id' => $follower->id, 'followed_id' => $friend->id]);
+
+    $forwarded = Event::factory()->public()->create(['user_id' => $host->id, 'starts_at' => now()->addDays(2)]);
+    $byAnswer = Event::factory()->searchable()->create(['user_id' => $host->id, 'starts_at' => now()->addDays(3)]);
+    $over = Event::factory()->public()->create(['user_id' => $host->id, 'starts_at' => now()->subWeek()]);
+    $ownEvent = Event::factory()->public()->create(['user_id' => $friend->id, 'starts_at' => now()->addDays(4)]);
+    $friend->forwardedEvents()->attach([$forwarded->id, $over->id, $ownEvent->id]);
+    EventAttendee::factory()->attending()->create(['event_id' => $byAnswer->id, 'user_id' => $friend->id]);
+
+    $this->actingAs($viewer)->get("/users/{$friend->id}")
+        ->assertInertia(fn ($page) => $page
+            ->where('forwarded', fn ($events) => collect($events)->pluck('id')->all() === [$forwarded->id, $byAnswer->id])
+            ->where('forwarded.0.host', 'Hanne Host')
+            ->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$ownEvent->id]));
+
+    $this->actingAs($follower)->get("/users/{$friend->id}")
+        ->assertInertia(fn ($page) => $page->where('forwarded', []));
+});

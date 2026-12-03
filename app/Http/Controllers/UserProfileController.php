@@ -20,7 +20,7 @@ use Inertia\Response;
 
 class UserProfileController extends Controller
 {
-    /** How many of their upcoming events the profile lists. */
+    /** How many of their upcoming events (and of their forwards) the profile lists. */
     public const UPCOMING_EVENTS = 6;
 
     public function show(Request $request, User $user): Response
@@ -75,6 +75,14 @@ class UserProfileController extends Controller
             ->limit(self::UPCOMING_EVENTS)
             ->get();
 
+        // What they forward: forwards reach their friends only.
+        $forwarded = $friendStatus === 'friends' || $viewer->is($user)
+            ? $feed->happeningBetween($feed->forwardedBy($user), $today, null)
+                ->orderBy('starts_at')
+                ->limit(self::UPCOMING_EVENTS)
+                ->get()
+            : collect();
+
         // Opening someone's profile means their friend and follow
         // notifications have been seen.
         if (ActivityFeed::seenByUser($request)) {
@@ -106,17 +114,31 @@ class UserProfileController extends Controller
             // The organizers they speak for and chose to be listed on.
             'organizers' => $user->organizers()->wherePivot('listed', true)->orderBy('name')->get()
                 ->map(fn (Organizer $organizer) => $organizer->summary())->values()->all(),
-            'events' => $events->map(fn (Event $event) => [
-                'id' => $event->id,
-                'name' => $event->name,
-                'starts_at' => $event->starts_at->toIso8601String(),
-                'ends_at' => $event->ends_at?->toIso8601String(),
-                'local_timezone' => $event->shownLocalTimeZone(),
-                'place' => $event->place,
-                'city' => $event->city,
-                'cover' => $event->images->first()?->presentation(),
-                'my_status' => $event->attendees->first()?->status->value,
+            'events' => $events->map(fn (Event $event) => $this->eventRow($event))->all(),
+            'forwarded' => $forwarded->map(fn (Event $event) => [
+                ...$this->eventRow($event),
+                'host' => $event->hostName(),
             ])->all(),
         ]);
+    }
+
+    /**
+     * One event as the profile lists it.
+     *
+     * @return array<string, mixed>
+     */
+    private function eventRow(Event $event): array
+    {
+        return [
+            'id' => $event->id,
+            'name' => $event->name,
+            'starts_at' => $event->starts_at->toIso8601String(),
+            'ends_at' => $event->ends_at?->toIso8601String(),
+            'local_timezone' => $event->shownLocalTimeZone(),
+            'place' => $event->place,
+            'city' => $event->city,
+            'cover' => $event->images->first()?->presentation(),
+            'my_status' => $event->attendees->first()?->status->value,
+        ];
     }
 }

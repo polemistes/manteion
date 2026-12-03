@@ -131,7 +131,9 @@
         "cancelRequest": "Cancel friend request",
         "cancelFollowRequest": "Cancel follow request",
         "message": "Message",
-        "comingUp": "Coming up",
+        "hosting": "Hosting",
+        "forwarded": "Forwarded",
+        "hostedBy": "hosted by {name}",
         "nothingToShow": "Nothing from {name} to show you yet.",
         "speaksFor": "Speaks for"
     },

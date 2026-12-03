@@ -52,9 +52,21 @@ import { show as usersShow } from '@/routes/users';
 
 /**
  * Someone's profile: who they are, how you know each other (and changing
- * that), what they have coming up that you may see, and their friends when
- * they show them.
+ * that), what they host and (for a friend) forward that you may see, and
+ * their friends when they show them.
  */
+interface ProfileEvent {
+    id: number;
+    name: string;
+    starts_at: string;
+    ends_at: string | null;
+    local_timezone: string | null;
+    place: string | null;
+    city: string | null;
+    cover: EventCover | null;
+    my_status: AttendanceStatus | null;
+}
+
 const props = defineProps<{
     profile: {
         id: number;
@@ -80,17 +92,10 @@ const props = defineProps<{
     mutual_count: number | null;
     /** The organizers they speak for and chose to be listed on. */
     organizers: OrganizerSummary[];
-    events: {
-        id: number;
-        name: string;
-        starts_at: string;
-        ends_at: string | null;
-        local_timezone: string | null;
-        place: string | null;
-        city: string | null;
-        cover: EventCover | null;
-        my_status: AttendanceStatus | null;
-    }[];
+    /** What they host, coming up. */
+    events: ProfileEvent[];
+    /** What they forward, coming up: a friend's only. */
+    forwarded: (ProfileEvent & { host: string })[];
 }>();
 
 const { t, te } = useI18n();
@@ -232,6 +237,21 @@ const SHOWN_FRIENDS = 12;
 const allFriends = ref(false);
 const shownFriends = computed(() =>
     allFriends.value ? props.friends : props.friends.slice(0, SHOWN_FRIENDS),
+);
+
+const eventSections = computed(() =>
+    [
+        {
+            key: 'hosting',
+            title: t('people.profile.hosting'),
+            events: props.events.map((event) => ({ ...event, host: null })),
+        },
+        {
+            key: 'forwarded',
+            title: t('people.profile.forwarded'),
+            events: props.forwarded,
+        },
+    ].filter((section) => section.events.length),
 );
 
 function eventStatus(status: AttendanceStatus | null): string | null {
@@ -401,13 +421,13 @@ function eventStatus(status: AttendanceStatus | null): string | null {
             </div>
         </section>
 
-        <template v-if="props.events.length">
-            <SectionHeader :title="t('people.profile.comingUp')" />
+        <template v-for="section in eventSections" :key="section.key">
+            <SectionHeader :title="section.title" />
             <ul
                 class="overflow-hidden rounded-lg border border-line bg-surface"
             >
                 <li
-                    v-for="event in props.events"
+                    v-for="event in section.events"
                     :key="event.id"
                     class="group/row relative"
                 >
@@ -438,6 +458,10 @@ function eventStatus(status: AttendanceStatus | null): string | null {
                                             event.local_timezone,
                                         ),
                                         event.place ?? event.city,
+                                        event.host &&
+                                            t('people.profile.hostedBy', {
+                                                name: event.host,
+                                            }),
                                     ]
                                         .filter(Boolean)
                                         .join(' · ')
@@ -531,6 +555,7 @@ function eventStatus(status: AttendanceStatus | null): string | null {
             v-if="
                 !props.is_self &&
                 !props.events.length &&
+                !props.forwarded.length &&
                 !props.friends.length &&
                 !props.organizers.length
             "

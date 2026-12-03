@@ -16,7 +16,7 @@ import {
     toggleSubcategory,
 } from '@/lib/categories';
 import type { CategoryKeys } from '@/lib/categories';
-import { addDays, useDates, weekendOf } from '@/lib/dates';
+import { useDates } from '@/lib/dates';
 
 export interface EventFilterState {
     tags: string[];
@@ -33,7 +33,8 @@ export interface EventFilterState {
 
 /**
  * The full set of event filters: dates, who hosts or forwards it,
- * categories, contact groups, and near me and how far. Used in the Filters
+ * categories, contact groups, and location (a place or near me, and how
+ * far). Used in the Filters
  * sheet (applied with "Show events") and in the desktop aside (applied as
  * you change them).
  */
@@ -133,68 +134,8 @@ function pickPlace(result: NominatimResult): void {
 const RADII_KM = [5, 10, 25, 50, 100];
 const radiusId = useId();
 
-// Dates: presets, or a from/to range.
+// Dates: a from/to range.
 const today = computed(() => dates.todayKey());
-
-const presets = computed(() => {
-    const weekend = weekendOf(today.value);
-
-    return [
-        {
-            key: 'any',
-            label: t('events.filters.anyTime'),
-            start: today.value,
-            end: '',
-        },
-        {
-            key: 'today',
-            label: t('events.filters.today'),
-            start: today.value,
-            end: today.value,
-        },
-        {
-            key: 'tomorrow',
-            label: t('events.filters.tomorrow'),
-            start: addDays(today.value, 1),
-            end: addDays(today.value, 1),
-        },
-        {
-            key: 'weekend',
-            label: t('events.filters.thisWeekend'),
-            start: weekend.start,
-            end: weekend.end,
-        },
-        {
-            key: 'week',
-            label: t('events.filters.next7'),
-            start: today.value,
-            end: addDays(today.value, 6),
-        },
-        {
-            key: 'month',
-            label: t('events.filters.next30'),
-            start: today.value,
-            end: addDays(today.value, 29),
-        },
-    ];
-});
-
-const activePreset = computed(
-    () =>
-        presets.value.find(
-            (preset) =>
-                preset.start === (model.value.start_date || today.value) &&
-                preset.end === model.value.end_date,
-        )?.key ?? null,
-);
-
-function pickPreset(key: string): void {
-    const preset = presets.value.find((item) => item.key === key);
-
-    if (preset) {
-        patch({ start_date: preset.start, end_date: preset.end });
-    }
-}
 
 // Categories: a main category stands for everything under it; picking
 // some of its subcategories narrows it to those (see lib/categories).
@@ -281,9 +222,8 @@ const groups = computed(() => [
 
 <template>
     <div class="flex flex-col gap-6">
-        <!-- From and To first; the presets fill them in. From today is
-             the default, which "Any time" already says: the field stays
-             empty for it. -->
+        <!-- From and To. From today is the default: the field stays empty
+             for it. -->
         <section v-if="props.withPlaceAndDates">
             <div
                 class="grid gap-3"
@@ -308,21 +248,6 @@ const groups = computed(() => [
                         patch({ end_date: String($event ?? '') })
                     "
                 />
-            </div>
-            <div
-                class="mt-3 flex flex-wrap gap-2"
-                role="group"
-                :aria-label="t('events.filters.dates')"
-            >
-                <FilterChip
-                    v-for="preset in presets"
-                    :key="preset.key"
-                    small
-                    :pressed="activePreset === preset.key"
-                    @update:pressed="pickPreset(preset.key)"
-                >
-                    {{ preset.label }}
-                </FilterChip>
             </div>
         </section>
 
@@ -430,45 +355,10 @@ const groups = computed(() => [
         </section>
 
         <section v-if="props.withPlaceAndDates">
-            <div class="flex items-start gap-3.5">
-                <div class="min-w-0 flex-1">
-                    <h3 class="font-semibold text-ink">
-                        {{ t('events.filters.nearMe') }}
-                    </h3>
-                    <p class="mt-0.5 text-meta text-ink-muted">
-                        <template v-if="locating">{{
-                            t('events.index.locating')
-                        }}</template>
-                        <template v-else-if="model.near_lat !== null">{{
-                            t('events.filters.near', {
-                                place:
-                                    model.near_label ??
-                                    t('events.filters.myLocation'),
-                            })
-                        }}</template>
-                        <template v-else>{{
-                            t('events.filters.nearMeHint')
-                        }}</template>
-                    </p>
-                </div>
-                <Switch v-model="nearOn" :label="t('events.filters.nearMe')" />
-            </div>
-            <p
-                v-if="locationError"
-                class="mt-2 text-meta font-medium text-danger"
-            >
-                {{ locationError }}
-            </p>
-            <div class="mt-3 flex flex-col gap-2">
-                <Button
-                    size="sm"
-                    :icon="LocateFixed"
-                    class="self-start"
-                    :disabled="locating"
-                    @click="useLocation"
-                >
-                    {{ t('events.filters.useLocation') }}
-                </Button>
+            <h3 class="mb-2.5 font-semibold text-ink">
+                {{ t('events.filters.location') }}
+            </h3>
+            <div class="flex flex-col gap-2">
                 <SearchField
                     :model-value="placeQuery"
                     :label="t('events.filters.placeSearch')"
@@ -501,6 +391,44 @@ const groups = computed(() => [
                     </li>
                 </ul>
             </div>
+            <div class="mt-4 flex items-start gap-3.5">
+                <div class="min-w-0 flex-1">
+                    <h4 class="font-semibold text-ink">
+                        {{ t('events.filters.nearMe') }}
+                    </h4>
+                    <p class="mt-0.5 text-meta text-ink-muted">
+                        <template v-if="locating">{{
+                            t('events.index.locating')
+                        }}</template>
+                        <template v-else-if="model.near_lat !== null">{{
+                            t('events.filters.near', {
+                                place:
+                                    model.near_label ??
+                                    t('events.filters.myLocation'),
+                            })
+                        }}</template>
+                        <template v-else>{{
+                            t('events.filters.nearMeHint')
+                        }}</template>
+                    </p>
+                </div>
+                <Switch v-model="nearOn" :label="t('events.filters.nearMe')" />
+            </div>
+            <p
+                v-if="locationError"
+                class="mt-2 text-meta font-medium text-danger"
+            >
+                {{ locationError }}
+            </p>
+            <Button
+                size="sm"
+                :icon="LocateFixed"
+                class="mt-3"
+                :disabled="locating"
+                @click="useLocation"
+            >
+                {{ t('events.filters.useLocation') }}
+            </Button>
             <div v-if="model.near_lat !== null" class="mt-4">
                 <p
                     :id="`${radiusId}-label`"

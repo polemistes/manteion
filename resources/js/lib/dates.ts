@@ -490,19 +490,6 @@ export function addDays(dayKey: string, days: number): string {
     return date.toISOString().slice(0, 10);
 }
 
-/** The Saturday–Sunday span for "this weekend", seen from the given day. */
-export function weekendOf(dayKey: string): { start: string; end: string } {
-    const weekday = isoWeekday(dayKey);
-
-    if (weekday === 7) {
-        return { start: dayKey, end: dayKey };
-    }
-
-    const saturday = addDays(dayKey, 6 - weekday);
-
-    return { start: saturday, end: addDays(saturday, 1) };
-}
-
 function wallClockOf(instant: number, timeZone: string): number {
     const parts = formatter('en-CA', timeZone, {
         year: 'numeric',
