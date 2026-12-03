@@ -28,17 +28,15 @@ first. Each part is one or more commits of its own; nothing is deployed.
 - At the end, record the durable decisions with the Boost `record-rule` tool
   (listed under "Rules to record").
 
-### Tests of behaviour that is removed: needs the owner's yes
+### Tests of behaviour that is removed
 
-CLAUDE.md says no test is deleted without approval. Part 3 removes two
-behaviours that have tests: automatic read receipts and the double-click
-mark. The tests concerned are the automatic-receipt cases in
-`ChatBroadcastEventsTest`, `ConversationListTest`, `PrivacySettingsTest` and
-`SettingsPagesTest`, and the parts of `MessageSeenTest` about the setting.
-Before deleting any of them, check that the owner has said yes to exactly
-this in the conversation that started the session. If not, ask once, and do
-the rest of the plan meanwhile. Rewriting a test to assert the new behaviour
-is ordinary work and needs no approval. No other test is deleted.
+CLAUDE.md says no test is deleted without approval. The owner gave it on
+2026-12-03 for exactly these: the tests of automatic read receipts and of
+the double-click mark, which Part 3 removes. They are the automatic-receipt
+cases in `ChatBroadcastEventsTest`, `ConversationListTest`,
+`PrivacySettingsTest` and `SettingsPagesTest`, and the parts of
+`MessageSeenTest` about the setting. The approval covers nothing else: any
+other test that seems to be in the way is rewritten, or goes to the owner.
 
 ## Part 1 — "Flyer" instead of "leaflet" (English text only)
 
@@ -94,10 +92,9 @@ follower can be muted; unmuting restores; profile and contacts props.
 
 ## Part 3 — "Seen" as a button among the reactions
 
-How the owner's request was read (confirm with the owner if the starting
-conversation does not already settle it): marking a message as seen becomes
-a deliberate button instead of a double click, and the automatic "Seen" with
-its privacy setting goes, because the button replaces it.
+Confirmed by the owner on 2026-12-03: marking a message as seen becomes a
+deliberate button instead of a double click, and the automatic "Seen" goes
+altogether, with its privacy setting.
 
 What changes for the reader
 - Remove the double click / double tap in `ChatBubble.vue` (`tryMarkSeen`,
@@ -145,8 +142,8 @@ What goes
 
 Tests: `MessageSeenTest` asserts the new behaviour (mark, take back, own
 message refused, outsider refused, nothing notified, list order and unread
-unchanged); the typing-indicator cases stay. For the tests of the removed
-behaviour, see "needs the owner's yes" above.
+unchanged); the typing-indicator cases stay. The tests of the removed
+behaviour are deleted, as approved above.
 
 ## Part 4 — Event filters
 
@@ -194,8 +191,7 @@ Calendar page: its filter panel in the right-hand column is folded the same
 way, and stays where it is, under the day agenda (this plan's choice: the
 agenda belongs to the day picked in the grid). It has no search field. If it
 has the same chip row, it keeps the same three chips and opens its sheet
-from a filter button on small screens. It carries `their` like the other
-shared filters.
+from a filter button on small screens.
 
 `EventFiltersForm.vue` stays one component and gains the options below.
 Keep the query string minimal as `queryFromState` does; update
@@ -224,59 +220,52 @@ category alone means everything under it; choosing subcategories replaces the
 main one with just those; un-choosing the last falls back to the main one.
 Share the logic between the filter and `MuteDialog` if that comes naturally.
 
-### People: who × what they are doing
+### Friends' events (owner's decision)
 
-Two rows of chips.
+One choice, not a matrix: the existing `Friends` chip in the form (token
+`friends` in `owner_filter[]`) is renamed "Friends' events" ("Venners
+arrangementer") and widened. It means every event a friend has to do with:
 
-Who: `Friends` · `People I follow` · `Organizers I follow` (new) · the
-viewer's groups · single people (searchable list, as now).
+- events a friend hosts (as today), and
+- events a friend has answered, whatever the answer (`attending`,
+  `interested` or `not_attending`; never `no_response`), when the friend
+  lets friends see the answer: `attendance_visibility` is `everyone` or
+  `friends`. `none` never counts.
 
-They are: `Hosting` · `Going` · `Interested` · `Can't go`.
+There is no filtering on the kind of answer and no new parameter. That
+hosted events are included is how the owner's "friends' events" was read;
+say so in the report.
 
-- Pressing a Who chip with nothing pressed under "They are" presses Hosting
-  (today's behaviour). Pressing a "They are" chip with no Who presses
-  Friends. Clearing the last chip of either row clears both.
-- Parameters: `owner_filter[]` (tokens `friends`, `following`, `organizers`,
-  numeric user ids) and `group_id` as today; new `their[]` ∈ `hosting`,
-  `going`, `interested`, `not_going`. `owner_filter` without `their` means
-  hosting, so old addresses keep working. Unknown values are ignored.
-- The people set P: the union of the tokens' people, cut down to the group's
-  members when a group is given; with only a group, its members; with
-  neither but an answer in `their`, the viewer's friends. Numeric ids count
-  only if they are a friend or someone the viewer follows.
-- An event matches when any chosen relation holds for someone in P:
-  - hosting: `events.user_id` ∈ P (unchanged), or, for the `organizers`
-    token, `organizer_id` among the organizers the viewer follows;
-  - going / interested / not_going: an `event_attendees` row of someone in P
-    with that status (`attending` / `interested` / `not_attending`; never
-    `no_response`) that the viewer may see.
-- Whether the viewer may see an answer is exactly the rule of the event page
-  and of `goingFaces()`: `attendance_visibility` is `everyone`, or `friends`
-  and the attendee is the viewer's friend, or the viewer hosts the event.
-  `none` never. Put the rule in one place usable in SQL (a scope on
-  `EventAttendee`, e.g. `visibleTo(User $viewer)`) and keep
-  `isVisibleGiven()` in step with it.
-- Which events: with only `hosting`, the base stays `visible()`. With an
-  answer relation, the base widens to what `Event::isVisibleTo()` allows:
-  `visible()` plus searchable events. Add `EventFeedQuery::reachable()` for
-  that. Never a private event the viewer is not invited to, never a
-  stranger's public (not searchable) event.
+- Which events: with this choice active, the base widens from `visible()`
+  to what `Event::isVisibleTo()` allows: `visible()` plus searchable events.
+  Add `EventFeedQuery::reachable()` for that. Never a private event the
+  viewer is not invited to, never a stranger's public (not searchable)
+  event. So a friend's answer can bring a stranger's searchable event into
+  the list, and nothing else that was not already there.
 - Mutes hold in the widened part too: a searchable event hosted by a person
   the viewer muted (wholly, or for one of its categories) stays out unless
   the viewer has an attendee row. Extract the mute conditions of `visible()`
   into one private method and use it in both. A muted friend's own answers
   still count: the mute is about what they host and post.
+- Put the answer rule in one place usable in SQL (a scope on
+  `EventAttendee`, e.g. `shownToFriends()`), next to `isVisibleGiven()`.
+- The other choices under "Organizers" keep meaning hosting only, exactly
+  as today: `People I follow`, single people, groups. One addition:
+  `Organizers I follow` (token `organizers`: `organizer_id` among the
+  organizers the viewer follows). Tokens are OR'ed as now. Numeric ids and
+  unknown values behave as now.
 - All of it in SQL through `EventFeedQuery` (rule: "Event lists must stay in
   SQL"); move `applyContactFilters` out of the controller into the service
   if that keeps it readable. Mind the query count on a page.
+- The calendar shares the filter, as it shares `owner_filter` today.
 
-The card must say why an event is there. When an answer relation is active,
-`summarizeEvents` adds `people_answers` (up to four of the matching people
-per event, friends first, each with `status`, plus the total), from one query
-for the page. `EventCard.vue` shows it as one quiet line: "Kari is going",
-"Kari and Ola are interested", "Kari and 2 others are going", "Ola can't go"
-(vue-i18n plurals; see `.ai/rules/js-lang.md`). The calendar rows need no
-line.
+The card must say why an event is there. While "Friends' events" is active,
+`summarizeEvents` adds `friends_answers` (up to four friends per event whose
+answer counts under the rule above, each with `status`, plus the total), from
+one query for the page. `EventCard.vue` shows it as one quiet line: "Kari is
+going", "Kari and Ola are interested", "Kari and 2 others are going", "Ola
+can't go" (vue-i18n plurals; see `.ai/rules/js-lang.md`). The calendar rows
+need no line.
 
 Because answers now travel further, add a sentence to
 `AttendanceVisibilityDialog.vue` under the choices: friends who may see your
@@ -284,17 +273,18 @@ answer can also find the event through it. No change to defaults.
 
 ### Tests (extend `EventListFilterTest`, `EventCalendarTest`)
 
-- A friend's answer brings in: a searchable event of a stranger; an event
-  already in the feed. It does not bring in: a private event the viewer is
-  not invited to; a stranger's public event.
-- Answer visibility: `everyone` shows; `friends` shows for a friend and not
-  for a mere follower; `none` never; `no_response` never; the host sees all.
-- `not_going` appears only when asked for; `going` does not include it.
-- Who: friends, following, a group, a single person, a numeric id of a
-  stranger ignored; `owner_filter` alone still means hosting; `organizers`.
+- "Friends' events" brings in: an event a friend hosts; a stranger's
+  searchable event a friend answered; an event already in the feed that a
+  friend answered. It does not bring in: a private event the viewer is not
+  invited to; a stranger's public event; an event only a followed
+  non-friend answered.
+- All three answers count (going, interested, can't go); `no_response`
+  does not. Visibility `everyone` and `friends` count; `none` does not.
+- `People I follow`, a group and a single person still mean hosting only;
+  `organizers` works; tokens combine as before.
 - Mutes hold in the widened set; an invitation still wins over a mute.
-- `people_answers` on the card: who, status, total, friends first, nothing
-  the viewer may not see.
+- `friends_answers` on the card: who, status, total, nothing from an answer
+  set to `none`, absent when the filter is off.
 - `within_km`: inside, outside, no coordinates, ignored without a near point.
 - Category narrowing is client logic: cover the helper with whatever unit
   test set-up the project has for TypeScript, else leave it to the review in
@@ -305,8 +295,8 @@ answer can also find the event through it. No change to defaults.
 
 ## Left out on purpose
 
-A filter bar of dropdown chips (the owner chose the smaller change above), a
-"Not answered" chip, time of day and weekday filters, saved filters, ordering
+A filter bar of dropdown chips and filtering on the kind of answer friends
+gave (the owner chose the smaller changes above), a "Not answered" chip, time of day and weekday filters, saved filters, ordering
 by popularity, past events as a preset, renaming the `/leaflets` address or
 any identifier.
 
@@ -316,8 +306,9 @@ any identifier.
   receipts and no setting for them; a Seen mark notifies nobody.
 - English text says "flyer"; code, tables and addresses say "leaflet".
 - Flyer mutes: where they live and what they leave alone.
-- The People filter: who × relation, the answer-visibility rule in one
-  place, `reachable()` and why mutes apply there.
+- "Friends' events" (owner's decision 2026-12-03): hosted by a friend or
+  answered by one who shows the answer to friends, any answer; no filter on
+  the kind of answer; `reachable()` and why mutes apply there.
 - Where the event filters sit (owner's decision 2026-12-03): top of the
   right-hand column with the search field inside, folded; a filter button
   beside the search field on small screens; only the chips Invitations,
