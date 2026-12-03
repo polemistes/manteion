@@ -1,6 +1,6 @@
-# Plan: Seen button, flyer mutes, the name "flyer", and more event filters
+# Plan: Seen button, flyer mutes, the name "flyer", event filters, forwarding and guest lists
 
-Written 2026-12-03 for one Opus session working alone. Four parts, smallest
+Written 2026-12-03 for one Opus session working alone. Five parts, smallest
 first. Each part is one or more commits of its own; nothing is deployed.
 
 ## How to work
@@ -220,71 +220,116 @@ category alone means everything under it; choosing subcategories replaces the
 main one with just those; un-choosing the last falls back to the main one.
 Share the logic between the filter and `MuteDialog` if that comes naturally.
 
-### Friends' events (owner's decision)
+### "Hosted by friends" and "Forwarded by friends" (owner's decision)
 
-One choice, not a matrix: the existing `Friends` chip in the form (token
-`friends` in `owner_filter[]`) is renamed "Friends' events" ("Venners
-arrangementer") and widened. It means every event a friend has to do with:
+Two separate choices in the form's section about people (rename its heading
+from "Organizers" to "People" / "Folk"):
 
-- events a friend hosts (as today), and
-- events a friend has answered, whatever the answer (`attending`,
-  `interested` or `not_attending`; never `no_response`), when the friend
-  lets friends see the answer: `attendance_visibility` is `everyone` or
-  `friends`. `none` never counts.
+- **Hosted by friends** ("Arrangert av venner"): the existing `Friends`
+  chip, token `friends` in `owner_filter[]`, renamed. Meaning unchanged:
+  events a friend hosts.
+- **Forwarded by friends** ("Videresendt av venner"): new token `forwarded`
+  in `owner_filter[]`. Events at least one friend has forwarded (next
+  section).
 
-There is no filtering on the kind of answer and no new parameter. That
-hosted events are included is how the owner's "friends' events" was read;
-say so in the report.
+The tokens are OR'ed as today, so both pressed gives the union. `People I
+follow`, single people and groups keep meaning hosting, exactly as now. One
+addition: `Organizers I follow` (token `organizers`: `organizer_id` among the
+organizers the viewer follows). Numeric ids and unknown values behave as now.
+The calendar shares the filter, as it shares `owner_filter` today.
 
-- Which events: with this choice active, the base widens from `visible()`
-  to what `Event::isVisibleTo()` allows: `visible()` plus searchable events.
-  Add `EventFeedQuery::reachable()` for that. Never a private event the
-  viewer is not invited to, never a stranger's public (not searchable)
-  event. So a friend's answer can bring a stranger's searchable event into
-  the list, and nothing else that was not already there.
+### Forwarding an event (owner's decision)
+
+A person forwards an event to their friends in one of two ways:
+
+1. By answering it with the answer shown: any answer (`attending`,
+   `interested`, `not_attending`; never `no_response`) whose
+   `attendance_visibility` is `everyone` or `friends`. This is automatic.
+2. By pressing a new **Forward** button, without having to answer.
+
+Forwarding is derived, not copied: "U forwards E" is true when U has a
+forward row for E or an answer as in point 1. Nothing is written when
+someone answers, so changing the answer or who sees it needs no syncing.
+
+Data and server
+- Migration: `event_forwards` (`event_id`, `user_id`, `created_at`, unique
+  pair, both foreign keys cascade). `Event::forwardedBy()` /
+  `User::forwardedEvents()` (belongsToMany); no model of its own unless a
+  sibling convention requires one.
+- `EventForwardController` with `store` and `destroy`
+  (`PUT`/`DELETE events/{event}/forward`). Allowed when the user may view
+  the event, does not host it, and the event is public or searchable and not
+  deleted. A private event cannot be forwarded with the button.
+- Put "forwarded by one of these users" in one place usable in SQL
+  (`EventFeedQuery`), combining the forward rows and the answer rule; keep
+  the answer rule beside `EventAttendee::isVisibleGiven()`.
+- Forwarding never shows an event to someone who may not see it. With the
+  `forwarded` token the base widens from `visible()` to what
+  `Event::isVisibleTo()` allows: `visible()` plus searchable events. Add
+  `EventFeedQuery::reachable()` for that. Never a private event the viewer
+  is not invited to, never a stranger's public (not searchable) event. So a
+  forward can bring a stranger's searchable event into the list, and nothing
+  else that was not already there.
 - Mutes hold in the widened part too: a searchable event hosted by a person
   the viewer muted (wholly, or for one of its categories) stays out unless
   the viewer has an attendee row. Extract the mute conditions of `visible()`
-  into one private method and use it in both. A muted friend's own answers
+  into one private method and use it in both. A muted friend's forwards
   still count: the mute is about what they host and post.
-- Put the answer rule in one place usable in SQL (a scope on
-  `EventAttendee`, e.g. `shownToFriends()`), next to `isVisibleGiven()`.
-- The other choices under "Organizers" keep meaning hosting only, exactly
-  as today: `People I follow`, single people, groups. One addition:
-  `Organizers I follow` (token `organizers`: `organizer_id` among the
-  organizers the viewer follows). Tokens are OR'ed as now. Numeric ids and
-  unknown values behave as now.
+- Forwarding sends nothing: no push, no Activity entry, no badge. It only
+  feeds the filter. (This plan's choice; report it.)
 - All of it in SQL through `EventFeedQuery` (rule: "Event lists must stay in
   SQL"); move `applyContactFilters` out of the controller into the service
   if that keeps it readable. Mind the query count on a page.
-- The calendar shares the filter, as it shares `owner_filter` today.
+- `PersonalDataExport`: the user's forwards are their own data; add them.
 
-The card must say why an event is there. While "Friends' events" is active,
-`summarizeEvents` adds `friends_answers` (up to four friends per event whose
-answer counts under the rule above, each with `status`, plus the total), from
-one query for the page. `EventCard.vue` shows it as one quiet line: "Kari is
-going", "Kari and Ola are interested", "Kari and 2 others are going", "Ola
-can't go" (vue-i18n plurals; see `.ai/rules/js-lang.md`). The calendar rows
-need no line.
+The Forward button
+- On the event page beside the answer control (`RsvpControl`, both places
+  it is rendered in `events/Show.vue`). On `EventCard.vue` beside the answer
+  control too, as an icon button with a spoken label, if it fits at 360 px
+  without wrapping; otherwise the event page only, and say so in the report.
+- Not shown to the host, nor on a private event.
+- A toggle: "Forward" → "Forwarded" (pressed); pressing again takes the
+  forward back.
+- When the person's answer is shown to friends, the event is forwarded
+  already: the button shows as pressed, and pressing it opens the existing
+  `AttendanceVisibilityDialog`, where hiding the answer is what stops it.
+- The event page gets a `forward` prop (may forward, has a forward row,
+  forwarded by answer); `summarizeEvents` the same for cards if the button
+  goes there.
+- A short hint with the button (title or the dialog text): friends find the
+  event under "Forwarded by friends".
+- Add a sentence to `AttendanceVisibilityDialog.vue` under the choices: when
+  friends can see your answer, the event is also forwarded to them. No change
+  to defaults.
 
-Because answers now travel further, add a sentence to
-`AttendanceVisibilityDialog.vue` under the choices: friends who may see your
-answer can also find the event through it. No change to defaults.
+The card says why an event is there. While `forwarded` is active,
+`summarizeEvents` adds `forwarded_by` (up to four friends per event, each
+with how: their answer, or `forwarded` when they only pressed the button;
+plus the total), from one query for the page. `EventCard.vue` shows it as
+one quiet line: "Kari is going", "Kari and Ola are interested", "Ola can't
+go", "Per forwarded this", "Kari and 2 others forwarded this" (vue-i18n
+plurals; see `.ai/rules/js-lang.md`). Never an answer set to `none`. The
+calendar rows need no line.
 
 ### Tests (extend `EventListFilterTest`, `EventCalendarTest`)
 
-- "Friends' events" brings in: an event a friend hosts; a stranger's
-  searchable event a friend answered; an event already in the feed that a
-  friend answered. It does not bring in: a private event the viewer is not
-  invited to; a stranger's public event; an event only a followed
-  non-friend answered.
-- All three answers count (going, interested, can't go); `no_response`
-  does not. Visibility `everyone` and `friends` count; `none` does not.
-- `People I follow`, a group and a single person still mean hosting only;
-  `organizers` works; tokens combine as before.
+- `friends` still means hosted by a friend and nothing more; `forwarded`
+  alone does not include an event a friend merely hosts; both give the
+  union; `People I follow`, a group and a single person still mean hosting;
+  `organizers` works.
+- `forwarded` brings in: a stranger's searchable event a friend answered
+  visibly or forwarded with the button; an event already in the feed that a
+  friend forwarded. It does not bring in: a private event the viewer is not
+  invited to; a stranger's public event; an event only a followed non-friend
+  forwarded.
+- All three answers forward; `no_response` does not. Visibility `everyone`
+  and `friends` forward; `none` does not, unless the button was pressed.
+- The button: forward, take back; refused for the host, for a private event,
+  for an event the user may not see; nothing is notified.
 - Mutes hold in the widened set; an invitation still wins over a mute.
-- `friends_answers` on the card: who, status, total, nothing from an answer
-  set to `none`, absent when the filter is off.
+- `forwarded_by` on the card: who, how, total, no answer set to `none`,
+  absent when the filter is off.
+- The event page's `forward` prop in each state.
 - `within_km`: inside, outside, no coordinates, ignored without a near point.
 - Category narrowing is client logic: cover the helper with whatever unit
   test set-up the project has for TypeScript, else leave it to the review in
@@ -293,12 +338,44 @@ answer can also find the event through it. No change to defaults.
   search still combines with every filter.
 - Pagination and query-count tests still pass.
 
+## Part 5 — The guest list from an event card
+
+On `EventCard.vue` the foot shows faces and "x going" / "y maybe". Today a
+click there opens the event, like the rest of the card. The owner wants a
+popup with the people instead.
+
+- The faces and "x going" open the list on Going; "y maybe" opens it on
+  Maybe. They become buttons above the card's stretched link (as the card's
+  other controls are); the rest of the card still opens the event. With a
+  count of zero there is nothing to press.
+- The popup is an `AppDialog` with the two lists (Going, Maybe), each person
+  a row linking to their profile. Reuse the full guest list inside
+  `GuestFaces.vue` by extracting it into a shared component if that comes
+  naturally; the event page must look and behave as before.
+- The people are fetched when the popup opens: a JSON endpoint
+  (`GET events/{event}/guests`, authorising `view` on the event), made the
+  way the project's other JSON calls from components are made. Show a
+  skeleton while it loads.
+- Who is listed follows the event page exactly: the host sees everyone;
+  others see themselves and those whose `attendance_visibility` lets them
+  (`isVisibleGiven`). The counts on the card include answers the viewer may
+  not see, so the endpoint also returns how many are left out per list, and
+  the popup says so ("and 3 more who keep their answer to themselves").
+- Do not mount a dialog per card up front; a page shows thirty cards.
+- It works wherever `EventCard` is used (list, calendar day, profiles,
+  organizer pages).
+
+Tests: the endpoint for host, friend, stranger; `friends` and `none`
+visibility; the left-out numbers; 403 for an event the user may not see; a
+deleted event.
+
 ## Left out on purpose
 
 A filter bar of dropdown chips and filtering on the kind of answer friends
-gave (the owner chose the smaller changes above), a "Not answered" chip, time of day and weekday filters, saved filters, ordering
-by popularity, past events as a preset, renaming the `/leaflets` address or
-any identifier.
+gave (the owner chose the smaller changes above), a "Not answered" chip,
+notifying friends of a forward, forwarding to chosen people, time of day and
+weekday filters, saved filters, ordering by popularity, past events as a
+preset, renaming the `/leaflets` address or any identifier.
 
 ## Rules to record
 
@@ -306,9 +383,13 @@ any identifier.
   receipts and no setting for them; a Seen mark notifies nobody.
 - English text says "flyer"; code, tables and addresses say "leaflet".
 - Flyer mutes: where they live and what they leave alone.
-- "Friends' events" (owner's decision 2026-12-03): hosted by a friend or
-  answered by one who shows the answer to friends, any answer; no filter on
-  the kind of answer; `reachable()` and why mutes apply there.
+- Forwarding (owner's decision 2026-12-03): a shown answer forwards by
+  itself, the Forward button does it without an answer; derived, never
+  copied; it never widens who may see an event; it notifies nobody;
+  `reachable()` and why mutes apply there. "Hosted by friends" and
+  "Forwarded by friends" are separate filters.
+- The guest list from a card follows the event page's visibility rule and
+  says how many it leaves out.
 - Where the event filters sit (owner's decision 2026-12-03): top of the
   right-hand column with the search field inside, folded; a filter button
   beside the search field on small screens; only the chips Invitations,
