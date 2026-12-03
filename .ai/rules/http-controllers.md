@@ -14,6 +14,7 @@ paths:
   - app/Services/TimeZones.php
   - app/Services/EventStartingPoints.php
   - app/Services/OrganizerDepartures.php
+  - app/Services/EventFeedQuery.php
 ---
 
 # Http Controllers
@@ -38,3 +39,6 @@ An event template (App\Models\EventTemplate, /events/templates, owner asked for 
 
 ## A spokesperson who goes decides what becomes of what they made; every way out goes through OrganizerDepartures
 Owner's decision 2026-11-22. Stepping down (DELETE organizers/{organizer}/spokespersons/{user}), being removed, and account deletion (ProfileController::destroy, Admin\UserController::destroy) all call OrganizerDepartures::leave()/leaveAll() BEFORE the user's files and row are deleted, or the cascade on events.user_id, leaflets.user_id and event_templates.user_id takes the organizer's things with the person. The leaver chooses `hand_over` (default: their events, leaflets and templates for the organizer get the main spokesperson's user_id) or deletion; a main spokesperson names `successor_id`, who becomes main and receives it. The receiver is always the main spokesperson, never a free pick: their name is shown publicly on what they receive. Staff deleting an account, and a main removing someone, hand over without asking (the longest-serving other spokesperson becomes main if needed). An organizer whose only accepted spokesperson goes is deleted with all it has; alone, one cannot step down, only delete it. The receiver is told with OrganizerHandedOver, whose actor is null when the leaver's account goes: ActivityFeed::withdrawBy() removes every notice pointing at a deleted account, and a queued notice holding the user would be dropped. Screens: OrganizerDepartureChoice.vue in the step-down dialog (organizers/Show) and the delete-account dialog (settings/Account). Deleting one event with its files, reports and Activity is Event::deleteForGood().
+
+## Friends count as followers; muting is the only opt-out
+Owner's decision 2026-12-03: being friends means getting each other's public events (feed, Event::isVisibleTo, NotifyFollowersOfEvent) with no follow row. There is never a follow between friends: StoreFollowRequest refuses it, FriendshipController absorbs follows and follow requests (and their NewFollower notifications) on accept, and a migration cleared old ones. So friends never show among followers, and the only way to quieten a friend is muting (ContactTagPreference), which they cannot see. Don't add an "unfollow a friend" state or list friends as followers: either would let a friend tell they were muted.
