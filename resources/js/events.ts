@@ -99,6 +99,7 @@ export interface EventFilterValues {
     group_id?: string;
     near_lat?: string;
     near_lng?: string;
+    within_km?: number | null;
     start_date?: string;
     end_date?: string;
 }

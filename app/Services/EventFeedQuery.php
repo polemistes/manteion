@@ -22,6 +22,12 @@ use Illuminate\Support\Facades\DB;
  */
 class EventFeedQuery
 {
+    /** The radii the filter offers, in kilometres. */
+    public const RADII_KM = [5, 10, 25, 50, 100];
+
+    /** Kilometres per degree of latitude, near enough everywhere. */
+    private const KM_PER_DEGREE = 111.32;
+
     public function __construct(private User $viewer) {}
 
     /**
@@ -198,6 +204,37 @@ class EventFeedQuery
             )
             ->orderBy('starts_at')
             ->orderBy('id');
+    }
+
+    /**
+     * Narrows to events within $km of the near point, by the same
+     * equirectangular approximation as ordered(), behind a bounding box the
+     * indexes can use. Events without coordinates drop out.
+     *
+     * @param  Builder<Event>  $query
+     * @param  array{0: float, 1: float}  $nearPoint
+     * @return Builder<Event>
+     */
+    public function withinKm(Builder $query, array $nearPoint, int $km): Builder
+    {
+        [$lat, $lng] = $nearPoint;
+        $degrees = $km / self::KM_PER_DEGREE;
+        $lngScale = cos(deg2rad($lat));
+
+        $query->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->whereBetween('latitude', [$lat - $degrees, $lat + $degrees]);
+
+        // Near the poles or across the date line a longitude box would cut
+        // off what is in fact near: the distance check below still holds.
+        if ($lngScale > 0.01 && abs($lng) + $degrees / $lngScale < 180) {
+            $query->whereBetween('longitude', [$lng - $degrees / $lngScale, $lng + $degrees / $lngScale]);
+        }
+
+        return $query->whereRaw(
+            '((latitude - ?) * (latitude - ?)) + ((longitude - ?) * ? * (longitude - ?) * ?) <= ?',
+            [$lat, $lat, $lng, $lngScale, $lng, $lngScale, $degrees * $degrees]
+        );
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Models\EventAttendee;
 use App\Models\EventImage;
 use App\Models\Follow;
 use App\Models\Friendship;
+use App\Models\Organizer;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -144,6 +145,41 @@ test('the owner filter narrows the list to friends, followed contacts, or a spec
         ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $friendEvent->id));
 });
 
+test('the organizers token narrows to events of organizers the viewer follows, alone or added to the others', function () {
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    $spokesperson = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+
+    $followedOrganizer = Organizer::factory()->withSpokesperson($spokesperson)->create();
+    $followedOrganizer->followers()->attach($viewer->id);
+    $otherOrganizer = Organizer::factory()->withSpokesperson($spokesperson)->create();
+
+    $organizerEvent = Event::factory()->public()->create(['user_id' => $spokesperson->id, 'organizer_id' => $followedOrganizer->id, 'starts_at' => now()->addDay()]);
+    $friendEvent = Event::factory()->public()->create(['user_id' => $friend->id, 'starts_at' => now()->addDays(2)]);
+    $otherEvent = Event::factory()->create(['user_id' => $spokesperson->id, 'organizer_id' => $otherOrganizer->id, 'starts_at' => now()->addDays(3)]);
+    EventAttendee::factory()->create(['event_id' => $otherEvent->id, 'user_id' => $viewer->id]);
+
+    $this->actingAs($viewer)->get('/events?owner_filter[]=organizers')
+        ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $organizerEvent->id));
+
+    $this->actingAs($viewer)->get('/events?owner_filter[]=organizers&owner_filter[]=friends')
+        ->assertInertia(fn ($page) => $page->has('events', 2)
+            ->where('events.0.id', $organizerEvent->id)
+            ->where('events.1.id', $friendEvent->id));
+
+    $this->actingAs($viewer)->get('/events?owner_filter[]=friends')
+        ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $friendEvent->id));
+});
+
+test('an owner filter of only unknown values shows nothing, as before', function () {
+    $viewer = User::factory()->create();
+    Event::factory()->create(['user_id' => $viewer->id]);
+
+    $this->actingAs($viewer)->get('/events?owner_filter[]=nonsense')
+        ->assertInertia(fn ($page) => $page->has('events', 0));
+});
+
 test('the list reports the cover image and attendance counts for each event', function () {
     $owner = User::factory()->create();
     $attending = User::factory()->create();
@@ -187,6 +223,42 @@ test('near_lat and near_lng sort events nearest-first and push events without co
         ->where('events.2.id', $noLocation->id)
         ->where('events.2.distance_km', null)
         ->where('events.0.distance_km', fn ($km) => $km > 0));
+});
+
+test('within_km keeps events inside the radius of the near point and drops those outside or without a place', function () {
+    $owner = User::factory()->create();
+
+    // From the centre of Oslo: Sandvika is about 14 km away, Drammen about
+    // 37 km, Bergen over 300.
+    $centre = Event::factory()->create(['user_id' => $owner->id, 'latitude' => 59.9133, 'longitude' => 10.7389, 'starts_at' => now()->addDay()]);
+    $sandvika = Event::factory()->create(['user_id' => $owner->id, 'latitude' => 59.8890, 'longitude' => 10.5236, 'starts_at' => now()->addDays(2)]);
+    $drammen = Event::factory()->create(['user_id' => $owner->id, 'latitude' => 59.7439, 'longitude' => 10.2045, 'starts_at' => now()->addDays(3)]);
+    Event::factory()->create(['user_id' => $owner->id, 'latitude' => 60.3913, 'longitude' => 5.3221, 'starts_at' => now()->addDays(4)]);
+    $nowhere = Event::factory()->create(['user_id' => $owner->id, 'latitude' => null, 'longitude' => null, 'starts_at' => now()->addDays(5)]);
+
+    $ids = fn (string $query) => collect($this->actingAs($owner)->get('/events?near_lat=59.9139&near_lng=10.7522'.$query)
+        ->viewData('page')['props']['events'])->pluck('id')->all();
+
+    expect($ids('&within_km=5'))->toBe([$centre->id])
+        ->and($ids('&within_km=25'))->toBe([$centre->id, $sandvika->id])
+        ->and($ids('&within_km=50'))->toBe([$centre->id, $sandvika->id, $drammen->id])
+        ->and($ids(''))->toHaveCount(5)
+        ->and($ids(''))->toContain($nowhere->id);
+
+    $this->actingAs($owner)->get('/events?near_lat=59.9139&near_lng=10.7522&within_km=25')
+        ->assertInertia(fn ($page) => $page->where('filters.within_km', 25));
+});
+
+test('within_km is ignored without a near point, and for a radius the filter does not offer', function () {
+    $owner = User::factory()->create();
+    Event::factory()->create(['user_id' => $owner->id, 'latitude' => 60.3913, 'longitude' => 5.3221, 'starts_at' => now()->addDay()]);
+    Event::factory()->create(['user_id' => $owner->id, 'latitude' => null, 'longitude' => null, 'starts_at' => now()->addDays(2)]);
+
+    $this->actingAs($owner)->get('/events?within_km=5')
+        ->assertInertia(fn ($page) => $page->has('events', 2)->where('filters.within_km', null));
+
+    $this->actingAs($owner)->get('/events?near_lat=59.9139&near_lng=10.7522&within_km=7')
+        ->assertInertia(fn ($page) => $page->has('events', 2)->where('filters.within_km', null));
 });
 
 test('by default only events starting today or later are shown', function () {

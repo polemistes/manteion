@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LocateFixed, MapPin } from '@lucide/vue';
-import { computed, ref } from 'vue';
+import { computed, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Avatar from '@/components/ui/Avatar.vue';
 import Button from '@/components/ui/Button.vue';
@@ -17,6 +17,12 @@ import type {
     GroupOption,
     TagOption,
 } from '@/events';
+import {
+    isCategoryPicked,
+    toggleCategory,
+    toggleSubcategory,
+} from '@/lib/categories';
+import type { CategoryKeys } from '@/lib/categories';
 import { addDays, useDates, weekendOf } from '@/lib/dates';
 
 export interface EventFilterState {
@@ -28,11 +34,13 @@ export interface EventFilterState {
     near_lat: number | null;
     near_lng: number | null;
     near_label: string | null;
+    /** Only with a near point: how far out to look. */
+    within_km: number | null;
 }
 
 /**
- * The full set of event filters: near me, dates, categories, organizers
- * and contact groups. Used in the Filters sheet (applied with "Show
+ * The full set of event filters: near me and how far, dates, categories,
+ * people and contact groups. Used in the Filters sheet (applied with "Show
  * events") and in the desktop aside (applied as you change them).
  */
 const props = withDefaults(
@@ -42,7 +50,7 @@ const props = withDefaults(
         following: ContactOption[];
         friendGroups: GroupOption[];
         followingGroups: GroupOption[];
-        /** In a narrow aside: categories start as their main groups only. */
+        /** In a narrow aside: the date fields stack. */
         compact?: boolean;
         /** The calendar picks its own dates and has no distance order. */
         withPlaceAndDates?: boolean;
@@ -73,7 +81,12 @@ const nearOn = computed({
     get: () => model.value.near_lat !== null,
     set: (on: boolean) => {
         if (!on) {
-            patch({ near_lat: null, near_lng: null, near_label: null });
+            patch({
+                near_lat: null,
+                near_lng: null,
+                near_label: null,
+                within_km: null,
+            });
 
             return;
         }
@@ -124,6 +137,10 @@ function pickPlace(result: NominatimResult): void {
     clearResults();
 }
 
+/** The radii the server offers (EventFeedQuery::RADII_KM). */
+const RADII_KM = [5, 10, 25, 50, 100];
+const radiusId = useId();
+
 // Dates: presets, or a from/to range.
 const today = computed(() => dates.todayKey());
 
@@ -144,6 +161,12 @@ const presets = computed(() => {
             end: today.value,
         },
         {
+            key: 'tomorrow',
+            label: t('events.filters.tomorrow'),
+            start: addDays(today.value, 1),
+            end: addDays(today.value, 1),
+        },
+        {
             key: 'weekend',
             label: t('events.filters.thisWeekend'),
             start: weekend.start,
@@ -154,6 +177,12 @@ const presets = computed(() => {
             label: t('events.filters.next7'),
             start: today.value,
             end: addDays(today.value, 6),
+        },
+        {
+            key: 'month',
+            label: t('events.filters.next30'),
+            start: today.value,
+            end: addDays(today.value, 29),
         },
     ];
 });
@@ -175,16 +204,44 @@ function pickPreset(key: string): void {
     }
 }
 
-// Categories: a parent stands for all of its children. In compact mode
-// only the main groups show until asked, unless a subcategory is chosen.
-const showAllCategories = ref(false);
-const categoriesExpanded = computed(
-    () =>
-        !props.compact ||
-        showAllCategories.value ||
-        props.categories.some((category) =>
-            category.children.some((child) => hasTag(child.slug)),
+// Categories: a main category stands for everything under it; picking
+// some of its subcategories narrows it to those (see lib/categories).
+function categoryKeys(category: CategoryOption): CategoryKeys<string> {
+    return {
+        key: category.slug,
+        children: category.children.map((child) => child.slug),
+    };
+}
+
+function isPicked(category: CategoryOption): boolean {
+    return isCategoryPicked(model.value.tags, categoryKeys(category));
+}
+
+function setCategory(category: CategoryOption, on: boolean): void {
+    patch({
+        tags: toggleCategory(model.value.tags, categoryKeys(category), on),
+    });
+}
+
+function setSubcategory(
+    category: CategoryOption,
+    child: TagOption,
+    on: boolean,
+): void {
+    patch({
+        tags: toggleSubcategory(
+            model.value.tags,
+            categoryKeys(category),
+            child.slug,
+            on,
         ),
+    });
+}
+
+const pickedCategories = computed(() =>
+    props.categories.filter(
+        (category) => category.children.length && isPicked(category),
+    ),
 );
 
 function categoryLabel(tag: TagOption): string {
@@ -193,19 +250,8 @@ function categoryLabel(tag: TagOption): string {
     return te(key) ? t(key) : tag.name;
 }
 
-function hasTag(slug: string): boolean {
-    return model.value.tags.includes(slug);
-}
-
-function toggleTag(slug: string, on: boolean): void {
-    patch({
-        tags: on
-            ? [...new Set([...model.value.tags, slug])]
-            : model.value.tags.filter((tag) => tag !== slug),
-    });
-}
-
-// Organizers: friends, people I follow, or specific people.
+// People: who hosts it (friends, people or organizers I follow, specific
+// people). The tokens add up.
 function hasOwner(token: string): boolean {
     return model.value.owner_filter.includes(token);
 }
@@ -327,6 +373,38 @@ const groups = computed(() => [
                     </li>
                 </ul>
             </div>
+            <div v-if="model.near_lat !== null" class="mt-4">
+                <p
+                    :id="`${radiusId}-label`"
+                    class="mb-2 text-meta font-semibold text-ink-muted"
+                >
+                    {{ t('events.filters.distance') }}
+                </p>
+                <div
+                    class="flex flex-wrap gap-2"
+                    role="group"
+                    :aria-labelledby="`${radiusId}-label`"
+                >
+                    <FilterChip
+                        small
+                        :pressed="model.within_km === null"
+                        @update:pressed="patch({ within_km: null })"
+                    >
+                        {{ t('events.filters.anyDistance') }}
+                    </FilterChip>
+                    <FilterChip
+                        v-for="km in RADII_KM"
+                        :key="km"
+                        small
+                        :pressed="model.within_km === km"
+                        @update:pressed="
+                            patch({ within_km: $event ? km : null })
+                        "
+                    >
+                        {{ t('events.filters.withinKm', { n: km }) }}
+                    </FilterChip>
+                </div>
+            </div>
         </section>
 
         <section v-if="props.withPlaceAndDates">
@@ -376,63 +454,49 @@ const groups = computed(() => [
             <h3 class="mb-2.5 font-semibold text-ink">
                 {{ t('events.filters.categories') }}
             </h3>
-            <div v-if="categoriesExpanded" class="flex flex-col gap-3.5">
-                <div v-for="category in props.categories" :key="category.id">
-                    <p class="mb-1.5 text-meta font-semibold text-ink-muted">
-                        {{ categoryLabel(category) }}
-                    </p>
-                    <div class="flex flex-wrap gap-2">
-                        <FilterChip
-                            small
-                            :pressed="hasTag(category.slug)"
-                            @update:pressed="toggleTag(category.slug, $event)"
-                        >
-                            {{
-                                t('events.filters.allIn', {
-                                    category: categoryLabel(category),
-                                })
-                            }}
-                        </FilterChip>
-                        <FilterChip
-                            v-for="child in category.children"
-                            :key="child.id"
-                            small
-                            :pressed="hasTag(child.slug)"
-                            @update:pressed="toggleTag(child.slug, $event)"
-                        >
-                            {{ categoryLabel(child) }}
-                        </FilterChip>
-                    </div>
-                </div>
-            </div>
-            <div v-else class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-2">
                 <FilterChip
                     v-for="category in props.categories"
                     :key="category.id"
                     small
-                    :pressed="hasTag(category.slug)"
-                    @update:pressed="toggleTag(category.slug, $event)"
+                    :pressed="isPicked(category)"
+                    @update:pressed="setCategory(category, $event)"
                 >
                     {{ categoryLabel(category) }}
                 </FilterChip>
             </div>
-            <button
-                v-if="props.compact"
-                type="button"
-                class="mt-2 min-h-11 text-label font-semibold text-ink underline underline-offset-2"
-                @click="showAllCategories = !showAllCategories"
+            <!-- A picked category offers its subcategories, to narrow it. -->
+            <div
+                v-for="category in pickedCategories"
+                :key="category.id"
+                class="mt-3 rounded-md bg-surface-2 px-3.5 py-3"
             >
-                {{
-                    categoriesExpanded
-                        ? t('events.filters.fewerCategories')
-                        : t('events.filters.moreCategories')
-                }}
-            </button>
+                <p class="mb-2 text-meta font-semibold text-ink-muted">
+                    {{
+                        t('events.filters.onlySome', {
+                            category: categoryLabel(category),
+                        })
+                    }}
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <FilterChip
+                        v-for="child in category.children"
+                        :key="child.id"
+                        small
+                        :pressed="model.tags.includes(child.slug)"
+                        @update:pressed="
+                            setSubcategory(category, child, $event)
+                        "
+                    >
+                        {{ categoryLabel(child) }}
+                    </FilterChip>
+                </div>
+            </div>
         </section>
 
         <section>
             <h3 class="mb-2.5 font-semibold text-ink">
-                {{ t('events.filters.organizers') }}
+                {{ t('events.filters.people') }}
             </h3>
             <div class="flex flex-wrap gap-2">
                 <FilterChip
@@ -448,6 +512,13 @@ const groups = computed(() => [
                     @update:pressed="toggleOwner('following', $event)"
                 >
                     {{ t('events.filters.following') }}
+                </FilterChip>
+                <FilterChip
+                    small
+                    :pressed="hasOwner('organizers')"
+                    @update:pressed="toggleOwner('organizers', $event)"
+                >
+                    {{ t('events.filters.followedOrganizers') }}
                 </FilterChip>
             </div>
             <div v-if="people.length || peopleQuery" class="mt-3">

@@ -76,6 +76,11 @@ class EventController extends Controller
         $endDateFilter = $this->dateFrom($request, 'end_date');
         $feed->happeningBetween($query, $startDateFilter ?: null, $endDateFilter ?: null);
 
+        $radius = $this->radiusFrom($request, $nearPoint);
+        if ($radius !== null) {
+            $feed->withinKm($query, $nearPoint, $radius);
+        }
+
         $events = $feed->ordered($query, $nearPoint)->paginate(self::PER_PAGE)->withQueryString();
 
         return Inertia::render('events/Index', [
@@ -87,6 +92,7 @@ class EventController extends Controller
             ...$this->filterPanelProps($user, $followedIds),
             'filters' => [
                 ...$request->only(['tags', 'owner_filter', 'group_id', 'near_lat', 'near_lng', 'near_label', 'mine', 'q']),
+                'within_km' => $radius,
                 'start_date' => $startDateFilter,
                 'end_date' => $endDateFilter,
             ],
@@ -685,6 +691,19 @@ class EventController extends Controller
     }
 
     /**
+     * The radius asked for, when it is one the filter offers and there is a
+     * near point to measure from.
+     *
+     * @param  array{0: float, 1: float}|null  $nearPoint
+     */
+    private function radiusFrom(Request $request, ?array $nearPoint): ?int
+    {
+        $km = $request->integer('within_km');
+
+        return $nearPoint !== null && in_array($km, EventFeedQuery::RADII_KM, true) ? $km : null;
+    }
+
+    /**
      * @return Collection<int, int>
      */
     private function followedIds(User $user): Collection
@@ -694,8 +713,8 @@ class EventController extends Controller
 
     /**
      * Narrows a feed query by the viewer's relationship to the event, by
-     * organizer (friends, followed users, specific people) and by contact
-     * group, as the list and calendar pages share.
+     * host (friends, followed users, followed organizers, specific people)
+     * and by contact group, as the list and calendar pages share.
      *
      * @param  Builder<Event>  $query
      * @param  Collection<int, int>  $followedIds
@@ -732,8 +751,14 @@ class EventController extends Controller
             }
 
             $specificIds = collect($ownerFilter)->filter(fn ($value) => is_numeric($value))->map(fn ($value) => (int) $value);
+            $followsOrganizers = in_array('organizers', $ownerFilter, true);
 
-            $query->whereIn('user_id', $allowedOwnerIds->merge($specificIds)->unique()->all());
+            // The tokens add up: an event passes when any of them holds.
+            $query->where(fn (Builder $hosts) => $hosts
+                ->whereIn('user_id', $allowedOwnerIds->merge($specificIds)->unique()->all())
+                ->when($followsOrganizers, fn (Builder $hosts) => $hosts->orWhereIn('organizer_id', DB::table('organizer_follows')
+                    ->select('organizer_id')
+                    ->where('user_id', $user->id))));
         }
 
         if ($request->filled('group_id')) {

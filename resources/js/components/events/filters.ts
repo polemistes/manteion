@@ -15,6 +15,7 @@ export function stateFromFilters(
         near_lat: filters.near_lat ? Number(filters.near_lat) : null,
         near_lng: filters.near_lng ? Number(filters.near_lng) : null,
         near_label: filters.near_label ?? null,
+        within_km: filters.within_km ? Number(filters.within_km) : null,
     };
 }
 
@@ -56,6 +57,10 @@ export function queryFromState(
         if (state.near_label) {
             query.near_label = state.near_label;
         }
+
+        if (state.within_km !== null) {
+            query.within_km = String(state.within_km);
+        }
     }
 
     for (const [key, value] of Object.entries(extra)) {
@@ -79,7 +84,8 @@ export function activeFilterCount(
         ((state.start_date && state.start_date !== today) || state.end_date
             ? 1
             : 0) +
-        (state.near_lat !== null ? 1 : 0)
+        (state.near_lat !== null ? 1 : 0) +
+        (state.near_lat !== null && state.within_km !== null ? 1 : 0)
     );
 }
 
@@ -94,5 +100,6 @@ export function emptyState(today: string): EventFilterState {
         near_lat: null,
         near_lng: null,
         near_label: null,
+        within_km: null,
     };
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Event;
+use App\Models\Organizer;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -98,6 +99,21 @@ test('the calendar honours the same category and organizer filters as the list',
             ->has('events', 1)
             ->where('events.0.name', 'Concert')
             ->where('filters.tags', ['music']));
+});
+
+test('the calendar narrows to organizers the viewer follows, as the list does', function () {
+    $viewer = User::factory()->create();
+    $spokesperson = User::factory()->create();
+    $organizer = Organizer::factory()->withSpokesperson($spokesperson)->create();
+    $organizer->followers()->attach($viewer->id);
+    Event::factory()->public()->create(['user_id' => $spokesperson->id, 'organizer_id' => $organizer->id, 'name' => 'Choir', 'starts_at' => '2026-09-20 20:00:00']);
+    Event::factory()->create(['user_id' => $viewer->id, 'name' => 'Own', 'starts_at' => '2026-09-21 20:00:00']);
+
+    $this->actingAs($viewer)->get('/events/calendar?owner_filter[]=organizers')
+        ->assertInertia(fn ($page) => $page
+            ->has('events', 1)
+            ->where('events.0.name', 'Choir')
+            ->where('filters.owner_filter', ['organizers']));
 });
 
 test('the calendar only shows events the viewer may see', function () {

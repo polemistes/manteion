@@ -7,6 +7,12 @@ import Button from '@/components/ui/Button.vue';
 import FilterChip from '@/components/ui/FilterChip.vue';
 import SwitchRow from '@/components/ui/SwitchRow.vue';
 import type { CategoryOption, TagOption } from '@/events';
+import {
+    isCategoryPicked,
+    toggleCategory,
+    toggleSubcategory,
+} from '@/lib/categories';
+import type { CategoryKeys } from '@/lib/categories';
 import { toastError } from '@/lib/toast';
 import {
     destroy as unmuteLeaflets,
@@ -38,13 +44,13 @@ const open = defineModel<boolean>('open', { default: false });
 
 const { t, te } = useI18n();
 
-const muted = ref(new Set<number>(props.tagIds));
+const muted = ref<number[]>([...props.tagIds]);
 const all = ref(props.muteAll);
 const leaflets = ref(props.leafletsMuted);
 
 watch(open, (isOpen) => {
     if (isOpen) {
-        muted.value = new Set(props.tagIds);
+        muted.value = [...props.tagIds];
         all.value = props.muteAll;
         leaflets.value = props.leafletsMuted;
     }
@@ -63,7 +69,7 @@ function save(): void {
 
     router.put(
         updateTagPreferences(props.person.id).url,
-        { tag_ids: [...muted.value], mute_all: all.value },
+        { tag_ids: muted.value, mute_all: all.value },
         {
             preserveScroll: true,
             preserveState: true,
@@ -96,63 +102,32 @@ function setLeaflets(on: boolean): void {
 
 function setAll(on: boolean): void {
     all.value = on;
-    muted.value = new Set();
+    muted.value = [];
     save();
 }
 
-function narrowed(category: CategoryOption): number[] {
-    return category.children
-        .filter((child) => muted.value.has(child.id))
-        .map((child) => child.id);
+function keys(category: CategoryOption): CategoryKeys<number> {
+    return {
+        key: category.id,
+        children: category.children.map((child) => child.id),
+    };
 }
 
 function isMuted(category: CategoryOption): boolean {
-    return muted.value.has(category.id) || narrowed(category).length > 0;
+    return isCategoryPicked(muted.value, keys(category));
 }
 
-function without(category: CategoryOption): Set<number> {
-    const next = new Set(muted.value);
-
-    next.delete(category.id);
-    category.children.forEach((child) => next.delete(child.id));
-
-    return next;
-}
-
-function toggleCategory(category: CategoryOption, on: boolean): void {
-    const next = without(category);
-
-    if (on) {
-        next.add(category.id);
-    }
-
-    muted.value = next;
+function setCategory(category: CategoryOption, on: boolean): void {
+    muted.value = toggleCategory(muted.value, keys(category), on);
     save();
 }
 
-function toggleChild(
+function setChild(
     category: CategoryOption,
     child: TagOption,
     on: boolean,
 ): void {
-    const children = new Set(narrowed(category));
-
-    if (on) {
-        children.add(child.id);
-    } else {
-        children.delete(child.id);
-    }
-
-    const next = without(category);
-
-    // Back out of the last subcategory: the whole category again.
-    if (children.size === 0) {
-        next.add(category.id);
-    } else {
-        children.forEach((id) => next.add(id));
-    }
-
-    muted.value = next;
+    muted.value = toggleSubcategory(muted.value, keys(category), child.id, on);
     save();
 }
 
@@ -194,7 +169,7 @@ const mutedCategories = computed(() => props.categories.filter(isMuted));
                     :key="category.id"
                     small
                     :pressed="isMuted(category)"
-                    @update:pressed="toggleCategory(category, $event)"
+                    @update:pressed="setCategory(category, $event)"
                 >
                     {{ label(category) }}
                 </FilterChip>
@@ -216,8 +191,8 @@ const mutedCategories = computed(() => props.categories.filter(isMuted));
                         v-for="child in category.children"
                         :key="child.id"
                         small
-                        :pressed="muted.has(child.id)"
-                        @update:pressed="toggleChild(category, child, $event)"
+                        :pressed="muted.includes(child.id)"
+                        @update:pressed="setChild(category, child, $event)"
                     >
                         {{ label(child) }}
                     </FilterChip>
