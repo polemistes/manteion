@@ -4,6 +4,7 @@ use App\Models\Event;
 use App\Models\EventAttendee;
 use App\Models\Follow;
 use App\Models\Friendship;
+use App\Models\Organizer;
 use App\Models\User;
 
 test('a user can view another users profile page with their bio and avatar', function () {
@@ -131,4 +132,42 @@ test('a friend\'s profile lists the upcoming events they forward, but not to som
 
     $this->actingAs($follower)->get("/users/{$friend->id}")
         ->assertInertia(fn ($page) => $page->where('forwarded', []));
+});
+
+test('a profile\'s hosted events include those they host as a listed spokesperson', function () {
+    $viewer = User::factory()->create();
+    $spokesperson = User::factory()->create();
+    Follow::factory()->create(['follower_id' => $viewer->id, 'followed_id' => $spokesperson->id]);
+
+    $listed = Organizer::factory()->withSpokesperson($spokesperson)->create(['name' => 'Kulturkirken']);
+    $unlisted = Organizer::factory()->withSpokesperson($spokesperson)->create();
+    $unlisted->memberships()->where('user_id', $spokesperson->id)->update(['listed' => false]);
+
+    $own = Event::factory()->public()->create(['user_id' => $spokesperson->id, 'starts_at' => now()->addDays(2)]);
+    $asOrganizer = Event::factory()->public()->create(['user_id' => $spokesperson->id, 'organizer_id' => $listed->id, 'starts_at' => now()->addDays(3)]);
+    Event::factory()->public()->create(['user_id' => $spokesperson->id, 'organizer_id' => $unlisted->id, 'starts_at' => now()->addDays(4)]);
+
+    $this->actingAs($viewer)->get("/users/{$spokesperson->id}")
+        ->assertInertia(fn ($page) => $page
+            ->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$own->id, $asOrganizer->id])
+            ->where('events.0.organizer', null)
+            ->where('events.1.organizer', 'Kulturkirken'));
+});
+
+test('a friend\'s forwarded events say when the viewer hosts one, and leave out what the friend hosts as a spokesperson', function () {
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+    $organizer = Organizer::factory()->withSpokesperson($friend)->create();
+
+    $viewersEvent = Event::factory()->public()->create(['user_id' => $viewer->id, 'starts_at' => now()->addDays(2)]);
+    $organizerEvent = Event::factory()->public()->create(['user_id' => $friend->id, 'organizer_id' => $organizer->id, 'starts_at' => now()->addDays(3)]);
+    $friend->forwardedEvents()->attach([$viewersEvent->id, $organizerEvent->id]);
+
+    $this->actingAs($viewer)->get("/users/{$friend->id}")
+        ->assertInertia(fn ($page) => $page
+            ->has('forwarded', 1)
+            ->where('forwarded.0.id', $viewersEvent->id)
+            ->where('forwarded.0.hosted_by_viewer', true)
+            ->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$organizerEvent->id]));
 });

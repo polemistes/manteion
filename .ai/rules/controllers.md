@@ -3,6 +3,7 @@ paths:
   - app/Http/Controllers/EventController.php
   - app/Http/Controllers/MessageSeenController.php
   - app/Http/Controllers/EventGuestController.php
+  - app/Http/Controllers/UserProfileController.php
 ---
 
 # Controllers
@@ -18,3 +19,6 @@ Owner's decision 2026-12-03: there are no automatic read receipts and no setting
 
 ## The card's guest list follows the event page's rule
 GET events/{event}/guests returns the same people the event page shows the viewer (Event::attendeesVisibleTo: all for a host, else themself plus answers visible to them), host first, and ends each list with a plain count ("and 3 more", or "{n} people" when nobody is named) for those it leaves out, never saying why. 404 for a deleted event. The forwarders popup (EventForwarderController) uses the same PeopleRows component.
+
+## A profile ends with Hosted events and Forwarded events
+Owner's decisions 2026-12-03: users/Show lists, after Friends and Speaks for, "Hosted events" (EventFeedQuery::ofOwner: their own, plus those they host as spokesperson of an organizer they are listed on; an unlisted spokesperson stays unnamed) and "Forwarded events" (EventFeedQuery::forwardedBy, upcoming, without anything they host). Forwards only reach friends, so the forwarded list is sent for a friend's profile or your own, never to someone who only follows them. A forwarded row names its host, "hosted by you" when the viewer hosts it personally (hosted_by_viewer).

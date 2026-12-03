@@ -52,8 +52,8 @@ import { show as usersShow } from '@/routes/users';
 
 /**
  * Someone's profile: who they are, how you know each other (and changing
- * that), what they host and (for a friend) forward that you may see, and
- * their friends when they show them.
+ * that), their friends when they show them, the organizers they speak for,
+ * and last what they host and (for a friend) forward that you may see.
  */
 interface ProfileEvent {
     id: number;
@@ -92,10 +92,10 @@ const props = defineProps<{
     mutual_count: number | null;
     /** The organizers they speak for and chose to be listed on. */
     organizers: OrganizerSummary[];
-    /** What they host, coming up. */
-    events: ProfileEvent[];
+    /** What they host, coming up, also as a spokesperson (organizer). */
+    events: (ProfileEvent & { organizer: string | null })[];
     /** What they forward, coming up: a friend's only. */
-    forwarded: (ProfileEvent & { host: string })[];
+    forwarded: (ProfileEvent & { host: string; hosted_by_viewer: boolean })[];
 }>();
 
 const { t, te } = useI18n();
@@ -242,14 +242,26 @@ const shownFriends = computed(() =>
 const eventSections = computed(() =>
     [
         {
-            key: 'hosting',
-            title: t('people.profile.hosting'),
-            events: props.events.map((event) => ({ ...event, host: null })),
+            key: 'hosted',
+            title: t('people.profile.hostedEvents'),
+            events: props.events.map((event) => ({
+                ...event,
+                note: event.organizer
+                    ? t('people.profile.asOrganizer', {
+                          name: event.organizer,
+                      })
+                    : null,
+            })),
         },
         {
             key: 'forwarded',
-            title: t('people.profile.forwarded'),
-            events: props.forwarded,
+            title: t('people.profile.forwardedEvents'),
+            events: props.forwarded.map((event) => ({
+                ...event,
+                note: event.hosted_by_viewer
+                    ? t('people.profile.hostedByYou')
+                    : t('people.profile.hostedBy', { name: event.host }),
+            })),
         },
     ].filter((section) => section.events.length),
 );
@@ -421,68 +433,6 @@ function eventStatus(status: AttendanceStatus | null): string | null {
             </div>
         </section>
 
-        <template v-for="section in eventSections" :key="section.key">
-            <SectionHeader :title="section.title" />
-            <ul
-                class="overflow-hidden rounded-lg border border-line bg-surface"
-            >
-                <li
-                    v-for="event in section.events"
-                    :key="event.id"
-                    class="group/row relative"
-                >
-                    <span
-                        class="pointer-events-none absolute top-0 right-0 left-[76px] h-px bg-line group-first/row:hidden"
-                        aria-hidden="true"
-                    />
-                    <Link
-                        :href="eventsShow(event.id).url"
-                        class="flex items-center gap-4 px-4 py-3 transition-colors duration-120 hover:bg-surface-2/55"
-                    >
-                        <DateBadge :date="event.starts_at" size="sm" />
-                        <span class="min-w-0 flex-1">
-                            <span class="line-clamp-2 font-semibold text-ink">{{
-                                event.name
-                            }}</span>
-                            <span
-                                class="block truncate text-meta text-ink-muted"
-                                >{{
-                                    [
-                                        dates.span(
-                                            event.starts_at,
-                                            event.ends_at,
-                                        ),
-                                        dates.elsewhere(
-                                            event.starts_at,
-                                            event.ends_at,
-                                            event.local_timezone,
-                                        ),
-                                        event.place ?? event.city,
-                                        event.host &&
-                                            t('people.profile.hostedBy', {
-                                                name: event.host,
-                                            }),
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' · ')
-                                }}</span
-                            >
-                        </span>
-                        <Tag
-                            v-if="eventStatus(event.my_status)"
-                            :tone="
-                                event.my_status === 'attending'
-                                    ? 'going'
-                                    : 'host'
-                            "
-                        >
-                            {{ eventStatus(event.my_status) }}
-                        </Tag>
-                    </Link>
-                </li>
-            </ul>
-        </template>
-
         <template v-if="props.friends.length">
             <SectionHeader
                 :title="t('people.tabs.friends')"
@@ -546,6 +496,65 @@ function eventStatus(status: AttendanceStatus | null): string | null {
                             class="line-clamp-2 text-meta font-medium text-ink"
                             >{{ organizer.name }}</span
                         >
+                    </Link>
+                </li>
+            </ul>
+        </template>
+
+        <template v-for="section in eventSections" :key="section.key">
+            <SectionHeader :title="section.title" />
+            <ul
+                class="overflow-hidden rounded-lg border border-line bg-surface"
+            >
+                <li
+                    v-for="event in section.events"
+                    :key="event.id"
+                    class="group/row relative"
+                >
+                    <span
+                        class="pointer-events-none absolute top-0 right-0 left-[76px] h-px bg-line group-first/row:hidden"
+                        aria-hidden="true"
+                    />
+                    <Link
+                        :href="eventsShow(event.id).url"
+                        class="flex items-center gap-4 px-4 py-3 transition-colors duration-120 hover:bg-surface-2/55"
+                    >
+                        <DateBadge :date="event.starts_at" size="sm" />
+                        <span class="min-w-0 flex-1">
+                            <span class="line-clamp-2 font-semibold text-ink">{{
+                                event.name
+                            }}</span>
+                            <span
+                                class="block truncate text-meta text-ink-muted"
+                                >{{
+                                    [
+                                        dates.span(
+                                            event.starts_at,
+                                            event.ends_at,
+                                        ),
+                                        dates.elsewhere(
+                                            event.starts_at,
+                                            event.ends_at,
+                                            event.local_timezone,
+                                        ),
+                                        event.place ?? event.city,
+                                        event.note,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(' · ')
+                                }}</span
+                            >
+                        </span>
+                        <Tag
+                            v-if="eventStatus(event.my_status)"
+                            :tone="
+                                event.my_status === 'attending'
+                                    ? 'going'
+                                    : 'host'
+                            "
+                        >
+                            {{ eventStatus(event.my_status) }}
+                        </Tag>
                     </Link>
                 </li>
             </ul>

@@ -162,9 +162,10 @@ test('an organizers public event reaches its followers, not the followers of the
         ->assertInertia(fn (Assert $page) => $page->where('events.0.id', $event->id)->where('events.0.organizer.name', $organizer->name)->where('events.0.is_host', false));
     $this->actingAs($personFollower)->get('/events')
         ->assertInertia(fn (Assert $page) => $page->has('events', 0));
-    // The person's own profile lists their own events, not the organizer's.
+    // The person's profile lists it too, as hosted for the organizer they
+    // speak for (owner's decision 2026-12-03).
     $this->actingAs($organizerFollower)->get("/users/{$spokesperson->id}")
-        ->assertInertia(fn (Assert $page) => $page->has('events', 0));
+        ->assertInertia(fn (Assert $page) => $page->has('events', 1)->where('events.0.organizer', $organizer->name));
     $this->actingAs($organizerFollower)->get("/organizers/{$organizer->id}")
         ->assertInertia(fn (Assert $page) => $page->component('organizers/Show')->where('events.0.id', $event->id)->where('is_following', true));
 });

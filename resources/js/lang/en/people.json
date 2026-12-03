@@ -131,9 +131,11 @@
         "cancelRequest": "Cancel friend request",
         "cancelFollowRequest": "Cancel follow request",
         "message": "Message",
-        "hosting": "Hosting",
-        "forwarded": "Forwarded",
+        "hostedEvents": "Hosted events",
+        "forwardedEvents": "Forwarded events",
         "hostedBy": "hosted by {name}",
+        "hostedByYou": "hosted by you",
+        "asOrganizer": "as {name}",
         "nothingToShow": "Nothing from {name} to show you yet.",
         "speaksFor": "Speaks for"
     },

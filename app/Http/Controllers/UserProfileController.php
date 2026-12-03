@@ -114,10 +114,16 @@ class UserProfileController extends Controller
             // The organizers they speak for and chose to be listed on.
             'organizers' => $user->organizers()->wherePivot('listed', true)->orderBy('name')->get()
                 ->map(fn (Organizer $organizer) => $organizer->summary())->values()->all(),
-            'events' => $events->map(fn (Event $event) => $this->eventRow($event))->all(),
+            // Hosted: the organizer, when they host it as its spokesperson.
+            'events' => $events->map(fn (Event $event) => [
+                ...$this->eventRow($event),
+                'organizer' => $event->organizer?->name,
+            ])->all(),
+            // Forwarded: who hosts it, or that the viewer does.
             'forwarded' => $forwarded->map(fn (Event $event) => [
                 ...$this->eventRow($event),
                 'host' => $event->hostName(),
+                'hosted_by_viewer' => $event->organizer_id === null && $event->user_id === $viewer->id,
             ])->all(),
         ]);
     }

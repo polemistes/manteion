@@ -321,15 +321,21 @@ class EventFeedQuery
 
     /**
      * One person's events that the viewer may see, for their profile: the
-     * ones the list would show, and those open to everyone.
+     * ones the list would show, and those open to everyone. They include
+     * those the person hosts as a spokesperson, for the organizers they
+     * chose to be listed on (an unlisted spokesperson stays unnamed).
      *
      * @return Builder<Event>
      */
     public function ofOwner(User $owner): Builder
     {
+        $listedOrganizerIds = $owner->organizers()->wherePivot('listed', true)->pluck('organizers.id');
+
         return $this->base()
             ->where('user_id', $owner->id)
-            ->whereNull('organizer_id')
+            ->where(fn (Builder $query) => $query
+                ->whereNull('organizer_id')
+                ->orWhereIn('organizer_id', $listedOrganizerIds))
             ->where(fn (Builder $query) => $query
                 ->whereIn('events.id', $this->visible()->select('events.id'))
                 ->orWhereIn('visibility', EventVisibility::openToAllValues()));
@@ -339,8 +345,8 @@ class EventFeedQuery
      * The events a person forwards (by button or by an answer friends may
      * see) that the viewer may reach, for their profile. Only a friend's
      * forwards reach the viewer, so the profile asks for a friend's (or the
-     * viewer's own). Events they host themselves are left out: the profile
-     * lists those already.
+     * viewer's own). Events they host themselves, also as a spokesperson,
+     * are left out: the profile lists those as hosted.
      *
      * @return Builder<Event>
      */
@@ -348,9 +354,7 @@ class EventFeedQuery
     {
         return $this->reachable()
             ->where(fn (Builder $query) => $this->whereForwardedBy($query, [$forwarder->id]))
-            ->where(fn (Builder $query) => $query
-                ->where('user_id', '!=', $forwarder->id)
-                ->orWhereNotNull('organizer_id'));
+            ->where('user_id', '!=', $forwarder->id);
     }
 
     /**
