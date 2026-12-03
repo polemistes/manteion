@@ -75,8 +75,9 @@ class EventFeedQuery
 
     /**
      * The list and calendar narrowed by host (owner_filter[]): `friends`,
-     * `following`, `organizers` (followed organizers) and people's ids mean
-     * who hosts it, within visible(); `forwarded` adds the events in
+     * `followed` (people and organizers the viewer follows: the filter's
+     * "Hosted by those I follow"), `following` (people only), `organizers`
+     * (organizers only) and people's ids mean who hosts it, within visible(); `forwarded` adds the events in
      * reachable() that one of the viewer's friends forwards. The tokens add
      * up; with no tokens it is visible(), and unknown values alone match
      * nothing.
@@ -95,11 +96,11 @@ class EventFeedQuery
             ->filter(fn (mixed $value) => is_numeric($value))
             ->map(fn (mixed $value) => (int) $value)
             ->when(in_array('friends', $ownerFilter, true), fn (Collection $ids) => $ids->merge($this->friendIds()))
-            ->when(in_array('following', $ownerFilter, true), fn (Collection $ids) => $ids->merge($followedIds))
+            ->when(in_array('following', $ownerFilter, true) || in_array('followed', $ownerFilter, true), fn (Collection $ids) => $ids->merge($followedIds))
             ->unique()
             ->values()
             ->all();
-        $followsOrganizers = in_array('organizers', $ownerFilter, true);
+        $followsOrganizers = in_array('organizers', $ownerFilter, true) || in_array('followed', $ownerFilter, true);
 
         $hostedBy = fn (Builder $query) => $this->whereHostedBy($query, $hostIds, $followsOrganizers);
 

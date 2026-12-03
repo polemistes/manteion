@@ -446,10 +446,6 @@ export function useDates() {
         return zonedToUtc(nextDay, '00:00', zone).getTime() <= now();
     };
 
-    /** "Week 40" / "Uke 40" */
-    const weekLabel = (value: string | Date) =>
-        t('dates.week', { week: isoWeekOfDay(dayKey(value)) });
-
     return {
         timeZone,
         intlLocale,
@@ -474,7 +470,6 @@ export function useDates() {
         listTime,
         dayDivider,
         section,
-        weekLabel,
         isOver,
         isoWeek: (value: string | Date) => isoWeekOfDay(dayKey(value)),
     };

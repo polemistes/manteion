@@ -3,6 +3,5 @@
     "tomorrow": "I morgen",
     "yesterday": "I går",
     "justNow": "akkurat nå",
-    "week": "Uke {week}",
     "localTime": "{time} lokal tid"
 }

@@ -174,6 +174,28 @@ test('the organizers token narrows to events of organizers the viewer follows, a
         ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $friendEvent->id));
 });
 
+test('the followed token narrows to events hosted by people or organizers the viewer follows', function () {
+    $viewer = User::factory()->create();
+    $followed = User::factory()->create();
+    $friend = User::factory()->create();
+    $spokesperson = User::factory()->create();
+    Follow::factory()->create(['follower_id' => $viewer->id, 'followed_id' => $followed->id]);
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+    $organizer = Organizer::factory()->withSpokesperson($spokesperson)->create();
+    $organizer->followers()->attach($viewer->id);
+
+    $organizerEvent = Event::factory()->public()->create(['user_id' => $spokesperson->id, 'organizer_id' => $organizer->id, 'starts_at' => now()->addDay()]);
+    $followedEvent = Event::factory()->public()->create(['user_id' => $followed->id, 'starts_at' => now()->addDays(2)]);
+    Event::factory()->public()->create(['user_id' => $friend->id, 'starts_at' => now()->addDays(3)]);
+
+    $this->actingAs($viewer)->get('/events?owner_filter[]=followed')
+        ->assertInertia(fn ($page) => $page->has('events', 2)
+            ->where('events.0.id', $organizerEvent->id)
+            ->where('events.1.id', $followedEvent->id)
+            ->missing('friends')
+            ->missing('following'));
+});
+
 test('an owner filter of only unknown values shows nothing, as before', function () {
     $viewer = User::factory()->create();
     Event::factory()->create(['user_id' => $viewer->id]);

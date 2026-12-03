@@ -87,9 +87,8 @@ class EventController extends Controller
             'events' => $this->summarizeEvents($events->getCollection(), $user, $nearPoint, $this->forwardedCounts($feed, $request, $events->getCollection())),
             'pagination' => $this->summarizePagination($events),
             'invitations' => fn () => $this->summarizeEvents($this->pendingInvitationsFor($user, $feed), $user),
-            'comingUp' => fn () => $this->summarizeEvents($this->comingUpFor($user, $feed), $user),
             'calendarDays' => fn () => $this->eventDaysThisMonth($feed),
-            ...$this->filterPanelProps($user, $followedIds),
+            ...$this->filterPanelProps($user),
             'filters' => [
                 ...$request->only(['tags', 'owner_filter', 'group_id', 'near_lat', 'near_lng', 'near_label', 'mine', 'q']),
                 'within_km' => $radius,
@@ -140,7 +139,7 @@ class EventController extends Controller
                 'date' => $anchor->toDateString(),
                 'today' => $today,
             ],
-            ...$this->filterPanelProps($user, $followedIds),
+            ...$this->filterPanelProps($user),
             'filters' => $request->only(['tags', 'owner_filter', 'group_id', 'mine']),
         ]);
     }
@@ -617,33 +616,6 @@ class EventController extends Controller
     }
 
     /**
-     * The next three events the user is going to, may go to, or hosts.
-     *
-     * @return Collection<int, Event>
-     */
-    private function comingUpFor(User $user, EventFeedQuery $feed): Collection
-    {
-        return $feed->visible()
-            ->where(fn (Builder $query) => $query
-                ->where('user_id', $user->id)
-                ->orWhereIn('organizer_id', $user->organizerIds()->all())
-                ->orWhereHas('attendees', fn (Builder $attendees) => $attendees
-                    ->where('user_id', $user->id)
-                    ->whereIn('status', [AttendanceStatus::Attending, AttendanceStatus::Interested])))
-            // Not over yet: still to start, still running, or without an
-            // end and started today (see Event::isOver).
-            ->where(fn (Builder $query) => $query
-                ->where('starts_at', '>=', now())
-                ->orWhere('ends_at', '>=', now())
-                ->orWhere(fn (Builder $query) => $query
-                    ->whereNull('ends_at')
-                    ->where('starts_at', '>=', CarbonImmutable::parse($this->today($user), $user->displayTimeZone())->utc())))
-            ->orderBy('starts_at')
-            ->limit(3)
-            ->get();
-    }
-
-    /**
      * The days of this month (in the display time zone) with an event the
      * user can see, for the month in the feed's aside. An event marks every
      * day it runs.
@@ -777,17 +749,14 @@ class EventController extends Controller
     }
 
     /**
-     * The options the filter panel offers: categories, contacts and groups.
+     * The options the filter panel offers: categories and groups.
      *
-     * @param  Collection<int, int>  $followedIds
      * @return array<string, mixed>
      */
-    private function filterPanelProps(User $user, Collection $followedIds): array
+    private function filterPanelProps(User $user): array
     {
         return [
             'categories' => Tag::categoriesTree(),
-            'friends' => $user->friends()->map(fn (User $friend) => ['id' => $friend->id, 'name' => $friend->name, 'username' => $friend->username, 'avatar_url' => $friend->avatar_url])->values(),
-            'following' => User::query()->whereIn('id', $followedIds)->orderBy('name')->get(['id', 'name', 'username', 'avatar_path']),
             'friendGroups' => $user->contactGroups()->ofType(ContactGroupType::Friend)->get(['id', 'name']),
             'followingGroups' => $user->contactGroups()->ofType(ContactGroupType::Following)->get(['id', 'name']),
         ];

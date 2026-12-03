@@ -9,12 +9,11 @@ import {
 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { noonOf } from '@/components/events/calendar';
-import ComingUp from '@/components/events/ComingUp.vue';
 import EventCard from '@/components/events/EventCard.vue';
 import EventFilterPanel from '@/components/events/EventFilterPanel.vue';
 import type { EventFilterState } from '@/components/events/EventFiltersForm.vue';
 import EventFilterSheet from '@/components/events/EventFilterSheet.vue';
+import EventQuickChips from '@/components/events/EventQuickChips.vue';
 import FilterButton from '@/components/events/FilterButton.vue';
 import {
     activeFilterCount,
@@ -29,14 +28,12 @@ import PageContainer from '@/components/shell/PageContainer.vue';
 import PageHeader from '@/components/shell/PageHeader.vue';
 import Button from '@/components/ui/Button.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
-import FilterChip from '@/components/ui/FilterChip.vue';
 import IconButton from '@/components/ui/IconButton.vue';
 import SearchField from '@/components/ui/SearchField.vue';
 import SectionHeader from '@/components/ui/SectionHeader.vue';
 import SegmentedLinks from '@/components/ui/SegmentedLinks.vue';
 import type {
     CategoryOption,
-    ContactOption,
     EventFilterValues,
     EventSummary,
     GroupOption,
@@ -53,11 +50,8 @@ const props = defineProps<{
     events: EventSummary[];
     pagination: PaginationSummary;
     invitations: EventSummary[];
-    comingUp: EventSummary[];
     calendarDays: { month: string; days: string[] };
     categories: CategoryOption[];
-    friends: ContactOption[];
-    following: ContactOption[];
     friendGroups: GroupOption[];
     followingGroups: GroupOption[];
     filters: EventFilterValues & { near_label?: string; q?: string };
@@ -72,7 +66,7 @@ const mine = computed(() => props.filters.mine ?? '');
 const query = ref(props.filters.q ?? '');
 
 // Quiet freshness: new events and answers arrive within a minute.
-usePoll(60_000, { only: ['events', 'pagination', 'invitations', 'comingUp'] });
+usePoll(60_000, { only: ['events', 'pagination', 'invitations'] });
 
 function visit(
     next: EventFilterState,
@@ -202,13 +196,6 @@ const hasNarrowing = computed(
         mine.value !== '' || filterCount.value > 0 || query.value.trim() !== '',
 );
 
-// Today by the shared clock, so the server's render and the browser's agree.
-const kicker = computed(() => {
-    const today = noonOf(dates.todayKey());
-
-    return `${dates.weekLabel(today)} · ${dates.monthYear(today)}`;
-});
-
 const views = computed(() => [
     {
         href: eventsIndex().url,
@@ -234,13 +221,7 @@ const views = computed(() => [
 </script>
 
 <template>
-    <PageHeader
-        :title="t('events.index.title')"
-        :kicker="kicker"
-        :lede="t('events.index.lede')"
-        width="wide"
-        root
-    >
+    <PageHeader :title="t('events.index.title')" width="wide" root>
         <template #phone-actions>
             <IconButton
                 :as="Link"
@@ -269,8 +250,9 @@ const views = computed(() => [
         >
             <div class="min-w-0">
                 <!-- Below xl: the search field with the filter button
-                     beside it; on wide screens both live in the panel at
-                     the top of the right-hand column. -->
+                     beside it, the chips under it; on wide screens all of
+                     it lives in the "Event filters" box under the
+                     calendar in the right-hand column. -->
                 <div class="flex items-center gap-2 xl:hidden">
                     <SearchField
                         v-model="query"
@@ -290,33 +272,17 @@ const views = computed(() => [
                     />
                 </div>
 
-                <div
-                    class="mt-3 flex flex-wrap gap-2 xl:mt-0"
-                    role="group"
-                    :aria-label="t('events.index.quick')"
-                >
-                    <FilterChip
-                        :pressed="mine === 'invited'"
-                        :badge="props.invitations.length"
-                        @update:pressed="setMine('invited')"
-                    >
-                        {{ t('events.index.invitations') }}
-                    </FilterChip>
-                    <FilterChip
-                        :pressed="mine === 'going'"
-                        @update:pressed="setMine('going')"
-                    >
-                        {{ t('events.index.going') }}
-                    </FilterChip>
-                    <FilterChip
-                        :pressed="mine === 'hosting'"
-                        @update:pressed="setMine('hosting')"
-                    >
-                        {{ t('events.index.hosting') }}
-                    </FilterChip>
-                </div>
+                <EventQuickChips
+                    class="mt-3 xl:hidden"
+                    :mine="mine"
+                    :invitations="props.invitations.length"
+                    @pick="setMine"
+                />
 
-                <div class="@container">
+                <!-- On xl the first card's top lines up with the calendar's:
+                     the first section's heading starts at the top, and the
+                     aside is pushed down by the heading's height (pt-10). -->
+                <div class="@container xl:[&>div:first-child]:mt-0">
                     <template v-if="waiting.length">
                         <SectionHeader
                             :title="t('events.index.waiting')"
@@ -340,7 +306,7 @@ const views = computed(() => [
                         />
                         <ul
                             class="flex flex-col gap-3"
-                            :class="section.title ? '' : 'mt-6'"
+                            :class="section.title ? '' : 'mt-6 xl:mt-10'"
                         >
                             <li v-for="event in section.events" :key="event.id">
                                 <EventCard :event="event" />
@@ -427,24 +393,27 @@ const views = computed(() => [
                 </div>
             </div>
 
-            <aside class="hidden xl:block">
+            <aside class="hidden xl:block xl:pt-10">
                 <div class="flex flex-col gap-4">
+                    <MiniMonth
+                        :month="props.calendarDays.month"
+                        :days="props.calendarDays.days"
+                    />
                     <EventFilterPanel
                         v-model="asideState"
                         v-model:query="query"
                         :count="filterCount"
                         :categories="props.categories"
-                        :friends="props.friends"
-                        :following="props.following"
                         :friend-groups="props.friendGroups"
                         :following-groups="props.followingGroups"
                         @clear="clearAll"
-                    />
-                    <MiniMonth
-                        :month="props.calendarDays.month"
-                        :days="props.calendarDays.days"
-                    />
-                    <ComingUp :events="props.comingUp" />
+                    >
+                        <EventQuickChips
+                            :mine="mine"
+                            :invitations="props.invitations.length"
+                            @pick="setMine"
+                        />
+                    </EventFilterPanel>
                 </div>
             </aside>
         </div>
@@ -454,8 +423,6 @@ const views = computed(() => [
         v-model:open="filtersOpen"
         :state="state"
         :categories="props.categories"
-        :friends="props.friends"
-        :following="props.following"
         :friend-groups="props.friendGroups"
         :following-groups="props.followingGroups"
         @apply="visit"

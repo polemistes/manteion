@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import Button from '@/components/ui/Button.vue';
-import type { CategoryOption, ContactOption, GroupOption } from '@/events';
+import type { CategoryOption, GroupOption } from '@/events';
 import { useDates } from '@/lib/dates';
 import EventFiltersForm from './EventFiltersForm.vue';
 import type { EventFilterState } from './EventFiltersForm.vue';
@@ -14,8 +14,6 @@ const props = withDefaults(
     defineProps<{
         state: EventFilterState;
         categories: CategoryOption[];
-        friends: ContactOption[];
-        following: ContactOption[];
         friendGroups: GroupOption[];
         followingGroups: GroupOption[];
         withPlaceAndDates?: boolean;
@@ -53,8 +51,6 @@ function clear(): void {
         <EventFiltersForm
             v-model="draft"
             :categories="props.categories"
-            :friends="props.friends"
-            :following="props.following"
             :friend-groups="props.friendGroups"
             :following-groups="props.followingGroups"
             :with-place-and-dates="props.withPlaceAndDates"

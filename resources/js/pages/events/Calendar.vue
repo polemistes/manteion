@@ -42,7 +42,6 @@ import SegmentedLinks from '@/components/ui/SegmentedLinks.vue';
 import { usePressedChipInView } from '@/composables/usePressedChipInView';
 import type {
     CategoryOption,
-    ContactOption,
     EventFilterValues,
     EventSummary,
     GroupOption,
@@ -58,8 +57,6 @@ const props = defineProps<{
     events: EventSummary[];
     calendar: { view: CalendarView; date: string; today: string };
     categories: CategoryOption[];
-    friends: ContactOption[];
-    following: ContactOption[];
     friendGroups: GroupOption[];
     followingGroups: GroupOption[];
     filters: EventFilterValues;
@@ -73,11 +70,6 @@ usePoll(60_000, { only: ['events'] });
 const view = computed(() => props.calendar.view);
 const today = computed(() => dates.todayKey());
 
-/** This week and month, as over the list, so switching views keeps the header still. */
-const kicker = computed(
-    () =>
-        `${dates.weekLabel(noonOf(today.value))} · ${dates.monthYear(noonOf(today.value))}`,
-);
 const state = computed(() => stateFromFilters(props.filters, today.value));
 const mine = computed(() => props.filters.mine ?? '');
 
@@ -213,8 +205,6 @@ usePressedChipInView(chipRow, mine);
     <PageHeader
         :title="t('events.calendar.title')"
         :document-title="`${periodTitle} · ${t('events.calendar.title')}`"
-        :kicker="kicker"
-        :lede="t('events.index.lede')"
         width="wide"
         root
     >
@@ -454,8 +444,6 @@ usePressedChipInView(chipRow, mine);
                         :with-search="false"
                         :with-place-and-dates="false"
                         :categories="props.categories"
-                        :friends="props.friends"
-                        :following="props.following"
                         :friend-groups="props.friendGroups"
                         :following-groups="props.followingGroups"
                         @clear="clearAll"
@@ -470,8 +458,6 @@ usePressedChipInView(chipRow, mine);
         :state="state"
         :with-place-and-dates="false"
         :categories="props.categories"
-        :friends="props.friends"
-        :following="props.following"
         :friend-groups="props.friendGroups"
         :following-groups="props.followingGroups"
         @apply="visit"

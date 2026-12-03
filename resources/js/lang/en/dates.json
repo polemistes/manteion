@@ -3,6 +3,5 @@
     "tomorrow": "Tomorrow",
     "yesterday": "Yesterday",
     "justNow": "just now",
-    "week": "Week {week}",
     "localTime": "{time} local time"
 }

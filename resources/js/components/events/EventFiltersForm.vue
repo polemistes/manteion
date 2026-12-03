@@ -2,21 +2,14 @@
 import { LocateFixed, MapPin } from '@lucide/vue';
 import { computed, ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
-import Avatar from '@/components/ui/Avatar.vue';
 import Button from '@/components/ui/Button.vue';
-import Checkbox from '@/components/ui/Checkbox.vue';
 import FilterChip from '@/components/ui/FilterChip.vue';
 import SearchField from '@/components/ui/SearchField.vue';
 import Switch from '@/components/ui/Switch.vue';
 import TextField from '@/components/ui/TextField.vue';
 import { useNominatimSearch } from '@/composables/useNominatimSearch';
 import type { NominatimResult } from '@/composables/useNominatimSearch';
-import type {
-    CategoryOption,
-    ContactOption,
-    GroupOption,
-    TagOption,
-} from '@/events';
+import type { CategoryOption, GroupOption, TagOption } from '@/events';
 import {
     isCategoryPicked,
     toggleCategory,
@@ -39,15 +32,14 @@ export interface EventFilterState {
 }
 
 /**
- * The full set of event filters: near me and how far, dates, categories,
- * people and contact groups. Used in the Filters sheet (applied with "Show
- * events") and in the desktop aside (applied as you change them).
+ * The full set of event filters: dates, who hosts or forwards it,
+ * categories, contact groups, and near me and how far. Used in the Filters
+ * sheet (applied with "Show events") and in the desktop aside (applied as
+ * you change them).
  */
 const props = withDefaults(
     defineProps<{
         categories: CategoryOption[];
-        friends: ContactOption[];
-        following: ContactOption[];
         friendGroups: GroupOption[];
         followingGroups: GroupOption[];
         /** In a narrow aside: the date fields stack. */
@@ -250,8 +242,11 @@ function categoryLabel(tag: TagOption): string {
     return te(key) ? t(key) : tag.name;
 }
 
-// People: who hosts it (friends, people or organizers I follow, specific
-// people), or which friends forwarded it. The tokens add up.
+// Who: hosted by friends, forwarded by friends, hosted by people or
+// organizers I follow. The tokens add up. `following` and `organizers`
+// (the two halves of `followed`) may still come in from an older link.
+const FOLLOWED_TOKENS = ['followed', 'following', 'organizers'];
+
 function hasOwner(token: string): boolean {
     return model.value.owner_filter.includes(token);
 }
@@ -264,34 +259,19 @@ function toggleOwner(token: string, on: boolean): void {
     });
 }
 
-const peopleQuery = ref('');
-const showAllPeople = ref(false);
-const PEOPLE_SHOWN = 6;
-
-const people = computed(() => {
-    const byId = new Map<number, ContactOption>();
-
-    for (const person of [...props.friends, ...props.following]) {
-        byId.set(person.id, person);
-    }
-
-    const term = peopleQuery.value.trim().toLocaleLowerCase();
-
-    return [...byId.values()]
-        .filter(
-            (person) =>
-                term === '' ||
-                person.name.toLocaleLowerCase().includes(term) ||
-                person.username.toLocaleLowerCase().includes(term),
-        )
-        .sort((a, b) => a.name.localeCompare(b.name));
-});
-
-const shownPeople = computed(() =>
-    showAllPeople.value || peopleQuery.value
-        ? people.value
-        : people.value.slice(0, PEOPLE_SHOWN),
+const followedOn = computed(() =>
+    model.value.owner_filter.some((token) => FOLLOWED_TOKENS.includes(token)),
 );
+
+function setFollowed(on: boolean): void {
+    const others = model.value.owner_filter.filter(
+        (token) => !FOLLOWED_TOKENS.includes(token),
+    );
+
+    patch({ owner_filter: on ? [...others, 'followed'] : others });
+}
+
+const whoId = useId();
 
 const groups = computed(() => [
     ...props.friendGroups,
@@ -301,6 +281,154 @@ const groups = computed(() => [
 
 <template>
     <div class="flex flex-col gap-6">
+        <!-- From and To first; the presets fill them in. From today is
+             the default, which "Any time" already says: the field stays
+             empty for it. -->
+        <section v-if="props.withPlaceAndDates">
+            <div
+                class="grid gap-3"
+                :class="props.compact ? 'grid-cols-1' : 'grid-cols-2'"
+            >
+                <TextField
+                    type="date"
+                    :label="t('events.filters.from')"
+                    :model-value="
+                        model.start_date === today ? '' : model.start_date
+                    "
+                    @update:model-value="
+                        patch({ start_date: String($event ?? '') || today })
+                    "
+                />
+                <TextField
+                    type="date"
+                    :label="t('events.filters.to')"
+                    :model-value="model.end_date"
+                    :min="model.start_date || undefined"
+                    @update:model-value="
+                        patch({ end_date: String($event ?? '') })
+                    "
+                />
+            </div>
+            <div
+                class="mt-3 flex flex-wrap gap-2"
+                role="group"
+                :aria-label="t('events.filters.dates')"
+            >
+                <FilterChip
+                    v-for="preset in presets"
+                    :key="preset.key"
+                    small
+                    :pressed="activePreset === preset.key"
+                    @update:pressed="pickPreset(preset.key)"
+                >
+                    {{ preset.label }}
+                </FilterChip>
+            </div>
+        </section>
+
+        <section>
+            <h3 :id="whoId" class="mb-2.5 font-semibold text-ink">
+                {{ t('events.filters.eventsThatAre') }}
+            </h3>
+            <div
+                class="flex flex-wrap gap-2"
+                role="group"
+                :aria-labelledby="whoId"
+            >
+                <FilterChip
+                    small
+                    :pressed="hasOwner('friends')"
+                    @update:pressed="toggleOwner('friends', $event)"
+                >
+                    {{ t('events.filters.friends') }}
+                </FilterChip>
+                <FilterChip
+                    small
+                    :pressed="hasOwner('forwarded')"
+                    @update:pressed="toggleOwner('forwarded', $event)"
+                >
+                    {{ t('events.filters.forwarded') }}
+                </FilterChip>
+                <FilterChip
+                    small
+                    :pressed="followedOn"
+                    @update:pressed="setFollowed($event)"
+                >
+                    {{ t('events.filters.followed') }}
+                </FilterChip>
+            </div>
+        </section>
+
+        <section>
+            <h3 class="mb-2.5 font-semibold text-ink">
+                {{ t('events.filters.categories') }}
+            </h3>
+            <div class="flex flex-wrap gap-2">
+                <FilterChip
+                    v-for="category in props.categories"
+                    :key="category.id"
+                    small
+                    :pressed="isPicked(category)"
+                    @update:pressed="setCategory(category, $event)"
+                >
+                    {{ categoryLabel(category) }}
+                </FilterChip>
+            </div>
+            <!-- A picked category offers its subcategories, to narrow it. -->
+            <div
+                v-for="category in pickedCategories"
+                :key="category.id"
+                class="mt-3 rounded-md bg-surface-2 px-3.5 py-3"
+            >
+                <p class="mb-2 text-meta font-semibold text-ink-muted">
+                    {{
+                        t('events.filters.onlySome', {
+                            category: categoryLabel(category),
+                        })
+                    }}
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <FilterChip
+                        v-for="child in category.children"
+                        :key="child.id"
+                        small
+                        :pressed="model.tags.includes(child.slug)"
+                        @update:pressed="
+                            setSubcategory(category, child, $event)
+                        "
+                    >
+                        {{ categoryLabel(child) }}
+                    </FilterChip>
+                </div>
+            </div>
+        </section>
+
+        <section v-if="groups.length">
+            <h3 class="mb-2.5 font-semibold text-ink">
+                {{ t('events.filters.groups') }}
+            </h3>
+            <div class="flex flex-wrap gap-2">
+                <FilterChip
+                    small
+                    :pressed="model.group_id === ''"
+                    @update:pressed="patch({ group_id: '' })"
+                >
+                    {{ t('events.filters.anyGroup') }}
+                </FilterChip>
+                <FilterChip
+                    v-for="group in groups"
+                    :key="group.id"
+                    small
+                    :pressed="model.group_id === String(group.id)"
+                    @update:pressed="
+                        patch({ group_id: $event ? String(group.id) : '' })
+                    "
+                >
+                    {{ group.name }}
+                </FilterChip>
+            </div>
+        </section>
+
         <section v-if="props.withPlaceAndDates">
             <div class="flex items-start gap-3.5">
                 <div class="min-w-0 flex-1">
@@ -404,201 +532,6 @@ const groups = computed(() => [
                         {{ t('events.filters.withinKm', { n: km }) }}
                     </FilterChip>
                 </div>
-            </div>
-        </section>
-
-        <section v-if="props.withPlaceAndDates">
-            <h3 class="mb-2.5 font-semibold text-ink">
-                {{ t('events.filters.dates') }}
-            </h3>
-            <div class="flex flex-wrap gap-2">
-                <FilterChip
-                    v-for="preset in presets"
-                    :key="preset.key"
-                    small
-                    :pressed="activePreset === preset.key"
-                    @update:pressed="pickPreset(preset.key)"
-                >
-                    {{ preset.label }}
-                </FilterChip>
-            </div>
-            <div
-                class="mt-3 grid gap-3"
-                :class="props.compact ? 'grid-cols-1' : 'grid-cols-2'"
-            >
-                <!-- From today is the default, which "Any time" already says:
-                     the field stays empty for it. -->
-                <TextField
-                    type="date"
-                    :label="t('events.filters.from')"
-                    :model-value="
-                        model.start_date === today ? '' : model.start_date
-                    "
-                    @update:model-value="
-                        patch({ start_date: String($event ?? '') || today })
-                    "
-                />
-                <TextField
-                    type="date"
-                    :label="t('events.filters.to')"
-                    :model-value="model.end_date"
-                    :min="model.start_date || undefined"
-                    @update:model-value="
-                        patch({ end_date: String($event ?? '') })
-                    "
-                />
-            </div>
-        </section>
-
-        <section>
-            <h3 class="mb-2.5 font-semibold text-ink">
-                {{ t('events.filters.categories') }}
-            </h3>
-            <div class="flex flex-wrap gap-2">
-                <FilterChip
-                    v-for="category in props.categories"
-                    :key="category.id"
-                    small
-                    :pressed="isPicked(category)"
-                    @update:pressed="setCategory(category, $event)"
-                >
-                    {{ categoryLabel(category) }}
-                </FilterChip>
-            </div>
-            <!-- A picked category offers its subcategories, to narrow it. -->
-            <div
-                v-for="category in pickedCategories"
-                :key="category.id"
-                class="mt-3 rounded-md bg-surface-2 px-3.5 py-3"
-            >
-                <p class="mb-2 text-meta font-semibold text-ink-muted">
-                    {{
-                        t('events.filters.onlySome', {
-                            category: categoryLabel(category),
-                        })
-                    }}
-                </p>
-                <div class="flex flex-wrap gap-2">
-                    <FilterChip
-                        v-for="child in category.children"
-                        :key="child.id"
-                        small
-                        :pressed="model.tags.includes(child.slug)"
-                        @update:pressed="
-                            setSubcategory(category, child, $event)
-                        "
-                    >
-                        {{ categoryLabel(child) }}
-                    </FilterChip>
-                </div>
-            </div>
-        </section>
-
-        <section>
-            <h3 class="mb-2.5 font-semibold text-ink">
-                {{ t('events.filters.people') }}
-            </h3>
-            <div class="flex flex-wrap gap-2">
-                <FilterChip
-                    small
-                    :pressed="hasOwner('friends')"
-                    @update:pressed="toggleOwner('friends', $event)"
-                >
-                    {{ t('events.filters.friends') }}
-                </FilterChip>
-                <FilterChip
-                    small
-                    :pressed="hasOwner('forwarded')"
-                    @update:pressed="toggleOwner('forwarded', $event)"
-                >
-                    {{ t('events.filters.forwarded') }}
-                </FilterChip>
-                <FilterChip
-                    small
-                    :pressed="hasOwner('following')"
-                    @update:pressed="toggleOwner('following', $event)"
-                >
-                    {{ t('events.filters.following') }}
-                </FilterChip>
-                <FilterChip
-                    small
-                    :pressed="hasOwner('organizers')"
-                    @update:pressed="toggleOwner('organizers', $event)"
-                >
-                    {{ t('events.filters.followedOrganizers') }}
-                </FilterChip>
-            </div>
-            <div v-if="people.length || peopleQuery" class="mt-3">
-                <SearchField
-                    v-if="people.length > PEOPLE_SHOWN || peopleQuery"
-                    v-model="peopleQuery"
-                    :label="t('events.filters.searchPeople')"
-                    class="mb-2"
-                />
-                <ul class="flex flex-col">
-                    <li v-for="person in shownPeople" :key="person.id">
-                        <label
-                            class="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-1 hover:bg-surface-2/55"
-                        >
-                            <Avatar
-                                :name="person.name"
-                                :src="person.avatar_url ?? null"
-                                :size="28"
-                                decorative
-                            />
-                            <span class="min-w-0 flex-1 truncate text-label">{{
-                                person.name
-                            }}</span>
-                            <Checkbox
-                                :model-value="hasOwner(String(person.id))"
-                                :label="person.name"
-                                @update:model-value="
-                                    toggleOwner(String(person.id), $event)
-                                "
-                            />
-                        </label>
-                    </li>
-                </ul>
-                <button
-                    v-if="people.length > PEOPLE_SHOWN && !peopleQuery"
-                    type="button"
-                    class="mt-1 min-h-11 text-label font-semibold text-ink underline underline-offset-2"
-                    @click="showAllPeople = !showAllPeople"
-                >
-                    {{
-                        showAllPeople
-                            ? t('events.filters.showFewerPeople')
-                            : t('events.filters.showAllPeople', {
-                                  n: people.length,
-                              })
-                    }}
-                </button>
-            </div>
-        </section>
-
-        <section v-if="groups.length">
-            <h3 class="mb-2.5 font-semibold text-ink">
-                {{ t('events.filters.groups') }}
-            </h3>
-            <div class="flex flex-wrap gap-2">
-                <FilterChip
-                    small
-                    :pressed="model.group_id === ''"
-                    @update:pressed="patch({ group_id: '' })"
-                >
-                    {{ t('events.filters.anyGroup') }}
-                </FilterChip>
-                <FilterChip
-                    v-for="group in groups"
-                    :key="group.id"
-                    small
-                    :pressed="model.group_id === String(group.id)"
-                    @update:pressed="
-                        patch({ group_id: $event ? String(group.id) : '' })
-                    "
-                >
-                    {{ group.name }}
-                </FilterChip>
             </div>
         </section>
     </div>

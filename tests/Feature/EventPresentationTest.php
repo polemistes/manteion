@@ -118,7 +118,7 @@ test('event cards carry the pending invitation and the faces the viewer may see'
         ->where('events.0.is_host', false));
 });
 
-test('the feed lists pending invitations, what is coming up, and this month\'s event days', function () {
+test('the feed lists pending invitations and this month\'s event days', function () {
     $viewer = User::factory()->create();
     $host = User::factory()->create();
 
@@ -133,7 +133,7 @@ test('the feed lists pending invitations, what is coming up, and this month\'s e
     $this->actingAs($viewer)->get('/events')->assertInertia(fn (Assert $page) => $page
         ->has('invitations', 1)
         ->where('invitations.0.name', 'Cabin Weekend')
-        ->where('comingUp', fn ($events) => collect($events)->pluck('name')->all() === ['Board Game Night', 'Book Club'])
+        ->missing('comingUp')
         ->where('calendarDays.month', now(config('app.display_timezone'))->format('Y-m'))
         ->has('calendarDays.days'));
 
@@ -306,8 +306,4 @@ test('an event without an end time runs until the end of its day', function () {
     expect($startedToday->isOver())->toBeFalse()
         ->and($yesterday->isOver())->toBeTrue()
         ->and($endedEarlier->isOver())->toBeTrue();
-
-    $this->actingAs($host)->get('/events')->assertInertia(fn (Assert $page) => $page
-        ->where('comingUp', fn ($events) => collect($events)->pluck('id')->contains($startedToday->id)
-            && ! collect($events)->pluck('id')->contains($yesterday->id)));
 });

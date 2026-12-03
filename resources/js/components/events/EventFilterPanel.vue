@@ -1,26 +1,25 @@
 <script setup lang="ts">
 import { ChevronDown, SlidersHorizontal } from '@lucide/vue';
-import { ref } from 'vue';
+import { ref, useId } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Button from '@/components/ui/Button.vue';
 import SearchField from '@/components/ui/SearchField.vue';
-import type { CategoryOption, ContactOption, GroupOption } from '@/events';
+import type { CategoryOption, GroupOption } from '@/events';
 import EventFiltersForm from './EventFiltersForm.vue';
 import type { EventFilterState } from './EventFiltersForm.vue';
 
 /**
- * The filters in the right-hand column on wide screens: the search field
- * (the list's only; always shown), then everything else folded under one
- * "Filters" row with the number on. Unfolded, the form applies as it
- * changes. It starts open when a filter is on, so an active filter is
- * never hidden, and keeps its state across the visits filtering makes.
+ * The "Event filters" box in the right-hand column on wide screens: the
+ * search field (the list's only; always shown), the page's own chips (the
+ * default slot), then everything else folded under one "More filters…" row
+ * with the number on. Unfolded, the form applies as it changes. It starts
+ * open when a filter is on, so an active filter is never hidden, and keeps
+ * its state across the visits filtering makes.
  */
 const props = withDefaults(
     defineProps<{
         count: number;
         categories: CategoryOption[];
-        friends: ContactOption[];
-        following: ContactOption[];
         friendGroups: GroupOption[];
         followingGroups: GroupOption[];
         withSearch?: boolean;
@@ -37,16 +36,26 @@ const emit = defineEmits<{ clear: [] }>();
 const { t } = useI18n();
 
 const open = ref(props.count > 0);
+const titleId = useId();
 </script>
 
 <template>
-    <section class="rounded-lg border border-line bg-surface p-4">
+    <section
+        class="rounded-lg border border-line bg-surface p-4"
+        :aria-labelledby="titleId"
+    >
+        <h2 :id="titleId" class="mb-3 text-kicker text-ink-muted uppercase">
+            {{ t('events.filters.panelTitle') }}
+        </h2>
         <SearchField
             v-if="props.withSearch"
             v-model="query"
             :label="t('events.index.search')"
-            class="mb-2"
+            class="mb-3"
         />
+        <div v-if="$slots.default" class="mb-2">
+            <slot />
+        </div>
         <button
             type="button"
             class="-mx-1 flex min-h-11 w-[calc(100%+0.5rem)] items-center gap-2.5 rounded-md px-1 text-left hover:bg-surface-2/55"
@@ -60,7 +69,7 @@ const open = ref(props.count > 0);
                 aria-hidden="true"
             />
             <span class="font-semibold text-ink">{{
-                t('events.filters.title')
+                t('events.filters.more')
             }}</span>
             <span
                 v-if="props.count"
@@ -82,8 +91,6 @@ const open = ref(props.count > 0);
                 compact
                 :with-place-and-dates="props.withPlaceAndDates"
                 :categories="props.categories"
-                :friends="props.friends"
-                :following="props.following"
                 :friend-groups="props.friendGroups"
                 :following-groups="props.followingGroups"
             />
