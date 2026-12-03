@@ -408,6 +408,16 @@ class User extends Authenticatable
         return $this->belongsToMany(User::class, 'contact_leaflet_mutes', 'user_id', 'contact_user_id')->withTimestamps();
     }
 
+    /**
+     * Events the user forwarded to their friends with the Forward button.
+     *
+     * @return BelongsToMany<Event, $this>
+     */
+    public function forwardedEvents(): BelongsToMany
+    {
+        return $this->belongsToMany(Event::class, 'event_forwards')->withPivot('created_at');
+    }
+
     /** @var Collection<int, int>|null */
     private ?Collection $organizerIds = null;
 

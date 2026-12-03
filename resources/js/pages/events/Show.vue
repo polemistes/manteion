@@ -22,6 +22,7 @@ import CommentThread from '@/components/events/CommentThread.vue';
 import type { EventCommentItem } from '@/components/events/CommentThread.vue';
 import EventMapCard from '@/components/events/EventMapCard.vue';
 import EventMenu from '@/components/events/EventMenu.vue';
+import ForwardButton from '@/components/events/ForwardButton.vue';
 import GuestFaces from '@/components/events/GuestFaces.vue';
 import GuestGroupDialog from '@/components/events/GuestGroupDialog.vue';
 import InviteDialog from '@/components/events/InviteDialog.vue';
@@ -105,6 +106,8 @@ const props = defineProps<{
         attendance_visibility: AttendanceVisibility;
     } | null;
     invitation: EventInvitation | null;
+    /** The Forward button (EventController::show). */
+    forward: { can: boolean; by_button: boolean; by_answer: boolean };
     attendees: { id: number; user: Person; status: string }[];
     comments: EventCommentItem[];
     inviteCandidates: Person[];
@@ -201,6 +204,15 @@ const visibilityLabels = computed(() => ({
             : t('events.rsvp.seenByNone'),
     }[rsvp.visibility.value],
 }));
+
+// An answer friends may see forwards the event already (as
+// EventAttendee::forwards), following the answer as it changes here.
+const answerForwards = computed(
+    () =>
+        rsvp.status.value !== null &&
+        rsvp.status.value !== 'no_response' &&
+        rsvp.visibility.value !== 'none',
+);
 
 const visibilityOpen = ref(false);
 const inviteOpen = ref(false);
@@ -736,7 +748,19 @@ function searchable(): void {
                             />
                         </button>
                     </div>
-                    <RsvpControl v-model="status" class="max-w-[460px]" />
+                    <div class="flex items-center gap-1.5">
+                        <RsvpControl
+                            v-model="status"
+                            class="max-w-[460px] min-w-0 flex-1"
+                        />
+                        <ForwardButton
+                            v-if="props.forward.can"
+                            :event-id="props.event.id"
+                            :by-button="props.forward.by_button"
+                            :by-answer="answerForwards"
+                            @answer="visibilityOpen = true"
+                        />
+                    </div>
                 </section>
                 <p
                     v-else-if="isPast"
@@ -891,13 +915,24 @@ function searchable(): void {
                 <ChevronDown :size="16" :stroke-width="2" aria-hidden="true" />
             </button>
         </div>
-        <RsvpControl v-model="status" />
+        <div class="flex items-center gap-1.5">
+            <RsvpControl v-model="status" class="min-w-0 flex-1" />
+            <ForwardButton
+                v-if="props.forward.can"
+                icon-only
+                :event-id="props.event.id"
+                :by-button="props.forward.by_button"
+                :by-answer="answerForwards"
+                @answer="visibilityOpen = true"
+            />
+        </div>
     </div>
 
     <AttendanceVisibilityDialog
         v-model:open="visibilityOpen"
         :host="props.event.owner.name"
         :as-host="props.event.is_owner"
+        :forwards="props.forward.can"
         :visibility="rsvp.visibility.value"
         @save="(visibility) => rsvp.save({ visibility })"
     />

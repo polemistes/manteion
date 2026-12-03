@@ -109,6 +109,7 @@ class PersonalDataExport
             ],
             'events_hosted' => $this->eventsHosted(),
             'event_answers' => $this->eventAnswers(),
+            'events_forwarded' => $this->eventsForwarded(),
             'event_templates' => $this->eventTemplates(),
             'event_comments' => $this->eventComments(),
             'leaflets' => $this->leaflets(),
@@ -224,6 +225,27 @@ class PersonalDataExport
                 'answer' => $this->plain($attendance->status),
                 'who_may_see_it' => $this->plain($attendance->attendance_visibility),
                 'updated_at' => $this->plain($attendance->updated_at),
+            ])->all());
+    }
+
+    /**
+     * Events the user forwarded to their friends with the Forward button.
+     * Forwarding by an answer friends may see is in event_answers.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function eventsForwarded(): array
+    {
+        return array_values($this->user->forwardedEvents()
+            ->select(['events.*', 'event_forwards.created_at as forwarded_at'])
+            ->withCasts(['forwarded_at' => 'datetime'])
+            ->orderBy('event_forwards.created_at')
+            ->get()
+            ->map(fn (Event $event) => [
+                'event_id' => $event->id,
+                'event' => $event->name,
+                'starts_at' => $this->plain($event->starts_at),
+                'forwarded_at' => $this->plain($event->getAttribute('forwarded_at')),
             ])->all());
     }
 

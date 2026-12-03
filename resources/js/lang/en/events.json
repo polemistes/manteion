@@ -152,7 +152,8 @@
         "maybe": "{n} maybe",
         "away": "{distance} km away",
         "noOneYet": "No one has answered yet",
-        "by": "by {name}"
+        "by": "by {name}",
+        "forwardedBy": "Forwarded by one of your friends | Forwarded by {n} of your friends"
     },
     "rsvp": {
         "label": "Your answer",
@@ -198,7 +199,8 @@
         "audienceFriends": "Only your friends can see your answer.",
         "audienceNone": "Only {host} can see your answer.",
         "failed": "Couldn’t save your answer. Try again.",
-        "done": "Done"
+        "done": "Done",
+        "forwardsToo": "When your friends can see your answer, the event is also forwarded to them."
     },
     "filters": {
         "title": "Filters",
@@ -227,6 +229,7 @@
         "onlySome": "{category}: only some of it?",
         "people": "People",
         "friends": "Hosted by friends",
+        "forwarded": "Forwarded by friends",
         "following": "People I follow",
         "followedOrganizers": "Organizers I follow",
         "searchPeople": "Search people",
@@ -361,5 +364,14 @@
         "manage": "Templates and earlier events",
         "fromTemplate": "Started from the template “{name}”. Pick a day, and change what differs this time.",
         "fromEvent": "Started from “{name}”. Pick a day, and change what differs this time."
+    },
+    "forward": {
+        "forward": "Forward",
+        "forwarded": "Forwarded",
+        "done": "Forwarded to your friends",
+        "hint": "Your friends find it under “Forwarded by friends”.",
+        "dialogTitle": "Forwarded by",
+        "dialogHint": "Your friends who forwarded it.",
+        "dialogEmpty": "None of your friends forwards it any more."
     }
 }

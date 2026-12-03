@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AttendanceStatus;
+use App\Enums\AttendanceVisibility;
 use App\Enums\AttendeeSource;
 use App\Models\ContactTagPreference;
 use App\Models\Event;
@@ -12,6 +13,7 @@ use App\Models\Organizer;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 test('the list includes events the viewer is invited to and public events from people they follow', function () {
     $viewer = User::factory()->create();
@@ -393,4 +395,207 @@ test('a malformed date filter is ignored rather than erroring', function () {
     $this->actingAs($owner)->get('/events?start_date=not-a-date&end_date=2026-13-99x')
         ->assertOk()
         ->assertInertia(fn ($page) => $page->has('events', 1)->where('filters.end_date', ''));
+});
+
+/**
+ * The ids the list shows the viewer for a query string, in list order.
+ *
+ * @return list<int>
+ */
+function listedEventIds(User $viewer, string $query = ''): array
+{
+    return collect(test()->actingAs($viewer)->get('/events'.($query === '' ? '' : '?'.$query))->viewData('page')['props']['events'])
+        ->pluck('id')->all();
+}
+
+/**
+ * A viewer with a friend, and a stranger who is friends with neither.
+ *
+ * @return array{0: User, 1: User, 2: User}
+ */
+function viewerFriendAndStranger(): array
+{
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    $stranger = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+
+    return [$viewer, $friend, $stranger];
+}
+
+test('friends means hosted by a friend, forwarded means forwarded by one, and both give the union', function () {
+    [$viewer, $friend, $stranger] = viewerFriendAndStranger();
+
+    $hosted = Event::factory()->public()->create(['user_id' => $friend->id, 'starts_at' => now()->addDay()]);
+    $forwarded = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDays(2)]);
+    $friend->forwardedEvents()->attach($forwarded->id);
+
+    expect(listedEventIds($viewer, 'owner_filter[]=friends'))->toBe([$hosted->id])
+        ->and(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$forwarded->id])
+        ->and(listedEventIds($viewer, 'owner_filter[]=friends&owner_filter[]=forwarded'))->toBe([$hosted->id, $forwarded->id])
+        ->and(listedEventIds($viewer))->toBe([$hosted->id]);
+});
+
+test('people I follow, a group and a single person still mean hosting when forwarded is on too', function () {
+    [$viewer, $friend, $stranger] = viewerFriendAndStranger();
+    $followed = User::factory()->create();
+    Follow::factory()->create(['follower_id' => $viewer->id, 'followed_id' => $followed->id]);
+
+    $followedEvent = Event::factory()->public()->create(['user_id' => $followed->id, 'starts_at' => now()->addDay()]);
+    $friendEvent = Event::factory()->public()->create(['user_id' => $friend->id, 'starts_at' => now()->addDays(2)]);
+    $forwarded = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDays(3)]);
+    $friend->forwardedEvents()->attach($forwarded->id);
+
+    expect(listedEventIds($viewer, 'owner_filter[]=following&owner_filter[]=forwarded'))->toBe([$followedEvent->id, $forwarded->id])
+        ->and(listedEventIds($viewer, 'owner_filter[]='.$friend->id.'&owner_filter[]=forwarded'))->toBe([$friendEvent->id, $forwarded->id])
+        // A stranger's id brings in nothing of theirs that is only open to all.
+        ->and(listedEventIds($viewer, 'owner_filter[]='.$stranger->id))->toBe([]);
+});
+
+test('forwarded brings in strangers’ open events a friend answered visibly or forwarded, and feed events a friend forwarded', function () {
+    [$viewer, $friend, $stranger] = viewerFriendAndStranger();
+    $followed = User::factory()->create();
+    Follow::factory()->create(['follower_id' => $viewer->id, 'followed_id' => $followed->id]);
+
+    $answered = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDay()]);
+    EventAttendee::factory()->attending()->visibility(AttendanceVisibility::Friends)->create(['event_id' => $answered->id, 'user_id' => $friend->id, 'source' => AttendeeSource::Follower]);
+
+    $searchable = Event::factory()->searchable()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDays(2)]);
+    $friend->forwardedEvents()->attach($searchable->id);
+
+    $inFeed = Event::factory()->public()->create(['user_id' => $followed->id, 'starts_at' => now()->addDays(3)]);
+    $friend->forwardedEvents()->attach($inFeed->id);
+
+    expect(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$answered->id, $searchable->id, $inFeed->id]);
+});
+
+test('forwarded never brings in a private event, a forward by a followed non-friend, or with the switch off a stranger’s public event', function () {
+    [$viewer, $friend, $stranger] = viewerFriendAndStranger();
+    $followed = User::factory()->create();
+    Follow::factory()->create(['follower_id' => $viewer->id, 'followed_id' => $followed->id]);
+
+    $private = Event::factory()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDay()]);
+    EventAttendee::factory()->attending()->create(['event_id' => $private->id, 'user_id' => $friend->id]);
+
+    $byFollowed = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDays(2)]);
+    $followed->forwardedEvents()->attach($byFollowed->id);
+
+    $public = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDays(3)]);
+    $friend->forwardedEvents()->attach($public->id);
+
+    expect(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$public->id]);
+
+    config(['events.public_open_to_all' => false]);
+
+    expect(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([]);
+});
+
+test('every given answer forwards when friends may see it, and a hidden one only with the button', function () {
+    [$viewer, $friend, $stranger] = viewerFriendAndStranger();
+
+    $make = function (AttendanceStatus $status, AttendanceVisibility $visibility, int $day) use ($friend, $stranger): Event {
+        $event = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDays($day)]);
+        EventAttendee::factory()->visibility($visibility)->create(['event_id' => $event->id, 'user_id' => $friend->id, 'status' => $status]);
+
+        return $event;
+    };
+
+    $going = $make(AttendanceStatus::Attending, AttendanceVisibility::Everyone, 1);
+    $maybe = $make(AttendanceStatus::Interested, AttendanceVisibility::Friends, 2);
+    $cantGo = $make(AttendanceStatus::NotAttending, AttendanceVisibility::Friends, 3);
+    $make(AttendanceStatus::NoResponse, AttendanceVisibility::Everyone, 4);
+    $make(AttendanceStatus::Attending, AttendanceVisibility::None, 5);
+    $hiddenButPressed = $make(AttendanceStatus::Attending, AttendanceVisibility::None, 6);
+    $friend->forwardedEvents()->attach($hiddenButPressed->id);
+
+    expect(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$going->id, $maybe->id, $cantGo->id, $hiddenButPressed->id]);
+});
+
+test('mutes hold among forwarded events, and an invitation still wins over a mute', function () {
+    [$viewer, $friend, $stranger] = viewerFriendAndStranger();
+    $music = Tag::factory()->create(['name' => 'music']);
+    $other = User::factory()->create();
+
+    ContactTagPreference::factory()->create(['user_id' => $viewer->id, 'contact_user_id' => $stranger->id, 'tag_id' => null]);
+    ContactTagPreference::factory()->create(['user_id' => $viewer->id, 'contact_user_id' => $other->id, 'tag_id' => $music->id]);
+
+    $wholly = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDay()]);
+    $byCategory = Event::factory()->public()->create(['user_id' => $other->id, 'starts_at' => now()->addDays(2)]);
+    $byCategory->tags()->attach($music);
+    $invited = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDays(3)]);
+    EventAttendee::factory()->create(['event_id' => $invited->id, 'user_id' => $viewer->id]);
+    $unmuted = Event::factory()->public()->create(['user_id' => $other->id, 'starts_at' => now()->addDays(4)]);
+
+    $friend->forwardedEvents()->attach([$wholly->id, $byCategory->id, $invited->id, $unmuted->id]);
+
+    expect(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$invited->id, $unmuted->id]);
+});
+
+test('a card counts the friends forwarding an event only when a forward is what brought it in', function () {
+    [$viewer, $friend, $stranger] = viewerFriendAndStranger();
+    $secondFriend = User::factory()->create();
+    $hiddenFriend = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $secondFriend->id, 'addressee_id' => $viewer->id]);
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $hiddenFriend->id]);
+
+    $broughtIn = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDay()]);
+    $friend->forwardedEvents()->attach($broughtIn->id);
+    // Pressed the button and answered visibly: one friend, counted once.
+    $secondFriend->forwardedEvents()->attach($broughtIn->id);
+    EventAttendee::factory()->attending()->create(['event_id' => $broughtIn->id, 'user_id' => $secondFriend->id, 'source' => AttendeeSource::Follower]);
+    EventAttendee::factory()->attending()->visibility(AttendanceVisibility::None)->create(['event_id' => $broughtIn->id, 'user_id' => $hiddenFriend->id, 'source' => AttendeeSource::Follower]);
+
+    $alreadyThere = Event::factory()->public()->create(['user_id' => $friend->id, 'starts_at' => now()->addDays(2)]);
+    $secondFriend->forwardedEvents()->attach($alreadyThere->id);
+
+    $this->actingAs($viewer)->get('/events?owner_filter[]=forwarded&owner_filter[]=friends')
+        ->assertInertia(fn ($page) => $page
+            ->has('events', 2)
+            ->where('events.0.id', $broughtIn->id)
+            ->where('events.0.forwarded_by_count', 2)
+            ->where('events.1.id', $alreadyThere->id)
+            ->where('events.1.forwarded_by_count', null));
+
+    $this->actingAs($viewer)->get('/events')
+        ->assertInertia(fn ($page) => $page
+            ->has('events', 1)
+            ->where('events.0.forwarded_by_count', null));
+});
+
+test('the mine chips and a text search combine with forwarded', function () {
+    [$viewer, $friend, $stranger] = viewerFriendAndStranger();
+
+    $pottery = Event::factory()->public()->create(['user_id' => $stranger->id, 'name' => 'Pottery evening', 'starts_at' => now()->addDay()]);
+    $quiz = Event::factory()->public()->create(['user_id' => $stranger->id, 'name' => 'Pub quiz', 'starts_at' => now()->addDays(2)]);
+    $friend->forwardedEvents()->attach([$pottery->id, $quiz->id]);
+    EventAttendee::factory()->attending()->create(['event_id' => $quiz->id, 'user_id' => $viewer->id, 'source' => AttendeeSource::Follower]);
+
+    expect(listedEventIds($viewer, 'owner_filter[]=forwarded&q=pottery'))->toBe([$pottery->id])
+        ->and(listedEventIds($viewer, 'owner_filter[]=forwarded&mine=going'))->toBe([$quiz->id])
+        ->and(listedEventIds($viewer, 'owner_filter[]=forwarded&mine=hosting'))->toBe([]);
+});
+
+test('the forwarded list costs the same number of queries for three events as for twelve', function () {
+    [$viewer, $friend, $stranger] = viewerFriendAndStranger();
+
+    $addForwarded = function (int $count) use ($friend, $stranger): void {
+        Event::factory()->public()->count($count)->create(['user_id' => $stranger->id])
+            ->each(fn (Event $event) => $friend->forwardedEvents()->attach($event->id));
+    };
+
+    $queriesFor = function () use ($viewer): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($viewer)->get('/events?owner_filter[]=forwarded')->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    $addForwarded(3);
+    $queriesFor();
+    $withThree = $queriesFor();
+
+    $addForwarded(9);
+    expect($queriesFor())->toBe($withThree);
 });

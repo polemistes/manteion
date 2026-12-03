@@ -10,15 +10,18 @@ import type { AttendanceVisibility } from '@/events';
 /**
  * "Who can see your answer?" — three option cards; Done saves. For the
  * host answering their own event (`asHost`) the cards speak of their
- * guests, and the last one is "No one but me".
+ * guests, and the last one is "No one but me". On an event that can be
+ * forwarded (`forwards`: public or searchable), an answer friends may see
+ * forwards it to them, and a sentence under the cards says so.
  */
 const props = withDefaults(
     defineProps<{
         host: string;
         visibility: AttendanceVisibility;
         asHost?: boolean;
+        forwards?: boolean;
     }>(),
-    { asHost: false },
+    { asHost: false, forwards: false },
 );
 
 const emit = defineEmits<{ save: [visibility: AttendanceVisibility] }>();
@@ -84,6 +87,12 @@ function done(): void {
             :options="options"
             :label="t('events.rsvp.visibilityTitle')"
         />
+        <p
+            v-if="props.forwards && !props.asHost"
+            class="mt-3 text-meta text-ink-muted"
+        >
+            {{ t('events.rsvp.forwardsToo') }}
+        </p>
         <template #actions>
             <Button variant="primary" @click="done">
                 {{ t('events.rsvp.done') }}

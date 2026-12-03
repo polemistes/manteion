@@ -89,6 +89,8 @@ export interface EventSummary {
     interested_count: number;
     going: FacePerson[];
     distance_km: number | null;
+    /** Friends forwarding it, only when a forward is what brought it into the list. */
+    forwarded_by_count: number | null;
 }
 
 /** The filter values as they travel in the query string. */

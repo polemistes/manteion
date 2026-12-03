@@ -63,7 +63,7 @@ class EventController extends Controller
         $nearPoint = $this->nearPointFrom($request);
         $followedIds = $this->followedIds($user);
 
-        $query = $this->applyContactFilters($feed->withAnyTag($feed->visible(), $request->array('tags')), $request, $user, $followedIds);
+        $query = $this->applyContactFilters($feed->withAnyTag($feed->hostedOrForwarded($request->array('owner_filter'), $followedIds), $request->array('tags')), $request, $user);
 
         $term = trim((string) $request->string('q'));
         if ($term !== '') {
@@ -84,7 +84,7 @@ class EventController extends Controller
         $events = $feed->ordered($query, $nearPoint)->paginate(self::PER_PAGE)->withQueryString();
 
         return Inertia::render('events/Index', [
-            'events' => $this->summarizeEvents($events->getCollection(), $user, $nearPoint),
+            'events' => $this->summarizeEvents($events->getCollection(), $user, $nearPoint, $this->forwardedCounts($feed, $request, $events->getCollection())),
             'pagination' => $this->summarizePagination($events),
             'invitations' => fn () => $this->summarizeEvents($this->pendingInvitationsFor($user, $feed), $user),
             'comingUp' => fn () => $this->summarizeEvents($this->comingUpFor($user, $feed), $user),
@@ -125,7 +125,7 @@ class EventController extends Controller
             default => [$anchor, $anchor],
         };
 
-        $query = $this->applyContactFilters($feed->withAnyTag($feed->visible(), $request->array('tags')), $request, $user, $followedIds);
+        $query = $this->applyContactFilters($feed->withAnyTag($feed->hostedOrForwarded($request->array('owner_filter'), $followedIds), $request->array('tags')), $request, $user);
 
         $events = $feed->happeningBetween($query, $firstDay->toDateString(), $lastDay->toDateString())
             ->orderBy('starts_at')
@@ -134,7 +134,7 @@ class EventController extends Controller
             ->get();
 
         return Inertia::render('events/Calendar', [
-            'events' => $this->summarizeEvents($events, $user),
+            'events' => $this->summarizeEvents($events, $user, forwardedCounts: $this->forwardedCounts($feed, $request, $events)),
             'calendar' => [
                 'view' => $view,
                 'date' => $anchor->toDateString(),
@@ -312,6 +312,14 @@ class EventController extends Controller
                 'status' => $attendee->status->value,
                 'attendance_visibility' => $attendee->attendance_visibility->value,
             ],
+            // The Forward button: whether it may forward, whether the
+            // viewer pressed it, and whether their answer forwards already
+            // (then the button shows pressed and opens who sees the answer).
+            'forward' => [
+                'can' => $event->isForwardableBy($viewer),
+                'by_button' => $viewer->forwardedEvents()->whereKey($event->id)->exists(),
+                'by_answer' => $attendee?->forwards() ?? false,
+            ],
             'invitation' => $this->pendingInvitation($attendee),
             'attendees' => $visibleAttendees
                 ->map(fn (EventAttendee $attendee) => [
@@ -488,13 +496,14 @@ class EventController extends Controller
      *
      * @param  Collection<int, Event>  $events
      * @param  array{0: float, 1: float}|null  $nearPoint
+     * @param  array<int, int>  $forwardedCounts  event id => friends forwarding it, for events only there through a forward
      * @return array<int, array<string, mixed>>
      */
-    private function summarizeEvents(Collection $events, User $viewer, ?array $nearPoint = null): array
+    private function summarizeEvents(Collection $events, User $viewer, ?array $nearPoint = null, array $forwardedCounts = []): array
     {
         $faces = $this->goingFaces($events, $viewer);
 
-        return $events->map(function (Event $event) use ($viewer, $nearPoint, $faces) {
+        return $events->map(function (Event $event) use ($viewer, $nearPoint, $faces, $forwardedCounts) {
             $attendee = $event->attendeeFor($viewer);
 
             return [
@@ -523,6 +532,7 @@ class EventController extends Controller
                 'attending_count' => $event->attending_count,
                 'interested_count' => $event->interested_count,
                 'going' => $faces[$event->id] ?? [],
+                'forwarded_by_count' => $forwardedCounts[$event->id] ?? null,
                 'distance_km' => $nearPoint !== null && $event->latitude !== null && $event->longitude !== null
                     ? round($this->haversineKm($nearPoint[0], $nearPoint[1], $event->latitude, $event->longitude), 1)
                     : null,
@@ -691,6 +701,22 @@ class EventController extends Controller
     }
 
     /**
+     * With "Forwarded by friends" on: how many friends forward each event
+     * that is in the list only through a forward.
+     *
+     * @param  Collection<int, Event>  $events
+     * @return array<int, int>
+     */
+    private function forwardedCounts(EventFeedQuery $feed, Request $request, Collection $events): array
+    {
+        if (! in_array('forwarded', $request->array('owner_filter'), true)) {
+            return [];
+        }
+
+        return $feed->forwardedOnlyCounts($events->pluck('id')->map(fn (mixed $id) => (int) $id)->values()->all());
+    }
+
+    /**
      * The radius asked for, when it is one the filter offers and there is a
      * near point to measure from.
      *
@@ -712,15 +738,14 @@ class EventController extends Controller
     }
 
     /**
-     * Narrows a feed query by the viewer's relationship to the event, by
-     * host (friends, followed users, followed organizers, specific people)
-     * and by contact group, as the list and calendar pages share.
+     * Narrows a feed query by the viewer's relationship to the event and by
+     * contact group, as the list and calendar pages share. Hosts and
+     * forwards (owner_filter) are EventFeedQuery::hostedOrForwarded().
      *
      * @param  Builder<Event>  $query
-     * @param  Collection<int, int>  $followedIds
      * @return Builder<Event>
      */
-    private function applyContactFilters(Builder $query, Request $request, User $user, Collection $followedIds): Builder
+    private function applyContactFilters(Builder $query, Request $request, User $user): Builder
     {
         // The viewer's own relationship to the event: invited and not yet
         // answered, going (or maybe), or hosting.
@@ -737,29 +762,6 @@ class EventController extends Controller
                 ->orWhereIn('organizer_id', $user->organizerIds()->all())),
             default => null,
         };
-
-        $ownerFilter = $request->array('owner_filter');
-        if ($ownerFilter !== []) {
-            $allowedOwnerIds = collect();
-
-            if (in_array('friends', $ownerFilter, true)) {
-                $allowedOwnerIds = $allowedOwnerIds->merge($user->friendIds());
-            }
-
-            if (in_array('following', $ownerFilter, true)) {
-                $allowedOwnerIds = $allowedOwnerIds->merge($followedIds);
-            }
-
-            $specificIds = collect($ownerFilter)->filter(fn ($value) => is_numeric($value))->map(fn ($value) => (int) $value);
-            $followsOrganizers = in_array('organizers', $ownerFilter, true);
-
-            // The tokens add up: an event passes when any of them holds.
-            $query->where(fn (Builder $hosts) => $hosts
-                ->whereIn('user_id', $allowedOwnerIds->merge($specificIds)->unique()->all())
-                ->when($followsOrganizers, fn (Builder $hosts) => $hosts->orWhereIn('organizer_id', DB::table('organizer_follows')
-                    ->select('organizer_id')
-                    ->where('user_id', $user->id))));
-        }
 
         if ($request->filled('group_id')) {
             $group = ContactGroup::query()->find($request->integer('group_id'));

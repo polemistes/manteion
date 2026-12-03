@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import { House, MapPin, UserPlus } from '@lucide/vue';
+import { Forward, House, MapPin, UserPlus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Avatar from '@/components/ui/Avatar.vue';
@@ -12,6 +12,7 @@ import { useDates } from '@/lib/dates';
 import { usePlaces } from '@/lib/places';
 import { show as eventsShow } from '@/routes/events';
 import AttendanceVisibilityDialog from './AttendanceVisibilityDialog.vue';
+import EventForwardersDialog from './EventForwardersDialog.vue';
 import EventGuestsDialog from './EventGuestsDialog.vue';
 import LocalTime from './LocalTime.vue';
 import RsvpControl from './RsvpControl.vue';
@@ -27,7 +28,9 @@ import { useRsvp } from './useRsvp';
  * without an image the date stands in. The action follows the viewer's
  * answer: the three pills until they have given one, their answer after;
  * the host answers like anyone, and has Invite beside it. The faces and
- * "x going" / "y maybe" open the guest list instead of the event.
+ * "x going" / "y maybe" open the guest list instead of the event. An event
+ * that is in the list only because friends forwarded it says so, and that
+ * line opens who they are.
  */
 const props = withDefaults(
     defineProps<{
@@ -89,6 +92,15 @@ function openGuests(tab: 'going' | 'maybe'): void {
     guestsTab.value = tab;
     guestsAsked.value = true;
     guestsOpen.value = true;
+}
+
+// Who forwarded it, mounted the same way.
+const forwardersAsked = ref(false);
+const forwardersOpen = ref(false);
+
+function openForwarders(): void {
+    forwardersAsked.value = true;
+    forwardersOpen.value = true;
 }
 
 const when = computed(() =>
@@ -271,6 +283,29 @@ const layout = computed(
                         />
                         <span class="truncate">{{ host.name }}</span>
                     </li>
+                    <li
+                        v-if="props.event.forwarded_by_count"
+                        class="flex min-w-0 items-center gap-2"
+                    >
+                        <Forward
+                            :size="16"
+                            :stroke-width="2"
+                            class="shrink-0 text-ink-subtle"
+                            aria-hidden="true"
+                        />
+                        <button
+                            type="button"
+                            class="relative z-10 min-w-0 shrink text-left underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-1.5 hover:underline"
+                            @click="openForwarders"
+                        >
+                            {{
+                                t(
+                                    'events.card.forwardedBy',
+                                    props.event.forwarded_by_count,
+                                )
+                            }}
+                        </button>
+                    </li>
                 </ul>
             </div>
 
@@ -386,10 +421,17 @@ const layout = computed(
             :maybe-count="props.event.interested_count"
         />
 
+        <EventForwardersDialog
+            v-if="forwardersAsked"
+            v-model:open="forwardersOpen"
+            :event-id="props.event.id"
+        />
+
         <AttendanceVisibilityDialog
             v-model:open="visibilityOpen"
             :host="props.event.owner.name"
             :as-host="props.event.is_host"
+            :forwards="props.event.visibility !== 'private'"
             :visibility="rsvp.visibility.value"
             @save="(visibility) => rsvp.save({ visibility })"
         />

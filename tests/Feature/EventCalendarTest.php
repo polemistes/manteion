@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Event;
+use App\Models\Friendship;
 use App\Models\Organizer;
 use App\Models\Tag;
 use App\Models\User;
@@ -114,6 +115,24 @@ test('the calendar narrows to organizers the viewer follows, as the list does', 
             ->has('events', 1)
             ->where('events.0.name', 'Choir')
             ->where('filters.owner_filter', ['organizers']));
+});
+
+test('the calendar shows what friends forward when asked, as the list does', function () {
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    $stranger = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+    $forwarded = Event::factory()->public()->create(['user_id' => $stranger->id, 'name' => 'Forwarded', 'starts_at' => '2026-09-20 20:00:00']);
+    Event::factory()->public()->create(['user_id' => $stranger->id, 'name' => 'Not forwarded', 'starts_at' => '2026-09-21 20:00:00']);
+    $friend->forwardedEvents()->attach($forwarded->id);
+
+    $this->actingAs($viewer)->get('/events/calendar')
+        ->assertInertia(fn ($page) => $page->has('events', 0));
+
+    $this->actingAs($viewer)->get('/events/calendar?owner_filter[]=forwarded')
+        ->assertInertia(fn ($page) => $page
+            ->has('events', 1)
+            ->where('events.0.name', 'Forwarded'));
 });
 
 test('the calendar only shows events the viewer may see', function () {

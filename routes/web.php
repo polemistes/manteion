@@ -16,6 +16,8 @@ use App\Http\Controllers\EventCalendarFileController;
 use App\Http\Controllers\EventCommentController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventFacebookImportController;
+use App\Http\Controllers\EventForwardController;
+use App\Http\Controllers\EventForwarderController;
 use App\Http\Controllers\EventGuestController;
 use App\Http\Controllers\EventGuestGroupController;
 use App\Http\Controllers\EventImageController;
@@ -126,6 +128,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/events/{event}/template', EventTemplateFromEventController::class)->name('events.template.store');
     Route::get('/events/{event}/calendar.ics', EventCalendarFileController::class)->name('events.calendar-file');
     Route::get('/events/{event}/guests', EventGuestController::class)->name('events.guests');
+    Route::get('/events/{event}/forwarders', EventForwarderController::class)->name('events.forwarders');
+    Route::put('/events/{event}/forward', [EventForwardController::class, 'store'])->name('events.forward.store');
+    Route::delete('/events/{event}/forward', [EventForwardController::class, 'destroy'])->name('events.forward.destroy');
     Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('events.edit');
     Route::put('/events/{event}', [EventController::class, 'update'])->name('events.update');
     Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('events.destroy');

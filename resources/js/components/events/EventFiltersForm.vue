@@ -251,7 +251,7 @@ function categoryLabel(tag: TagOption): string {
 }
 
 // People: who hosts it (friends, people or organizers I follow, specific
-// people). The tokens add up.
+// people), or which friends forwarded it. The tokens add up.
 function hasOwner(token: string): boolean {
     return model.value.owner_filter.includes(token);
 }
@@ -505,6 +505,13 @@ const groups = computed(() => [
                     @update:pressed="toggleOwner('friends', $event)"
                 >
                     {{ t('events.filters.friends') }}
+                </FilterChip>
+                <FilterChip
+                    small
+                    :pressed="hasOwner('forwarded')"
+                    @update:pressed="toggleOwner('forwarded', $event)"
+                >
+                    {{ t('events.filters.forwarded') }}
                 </FilterChip>
                 <FilterChip
                     small

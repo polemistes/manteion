@@ -27,6 +27,14 @@ class EventPolicy
         return $event->isHostedBy($user) || $user->isStaff();
     }
 
+    /**
+     * The Forward button (Event::isForwardableBy). Staff get no exception.
+     */
+    public function forward(User $user, Event $event): bool
+    {
+        return $event->isForwardableBy($user);
+    }
+
     public function comment(User $user, Event $event): bool
     {
         return $event->isVisibleTo($user) && ($event->isHostedBy($user) || $event->allow_invitee_comments);

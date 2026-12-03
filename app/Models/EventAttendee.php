@@ -7,6 +7,7 @@ use App\Enums\AttendanceVisibility;
 use App\Enums\AttendeeSource;
 use Database\Factories\EventAttendeeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -78,5 +79,27 @@ class EventAttendee extends Model
             AttendanceVisibility::Friends => $viewerFriendIds->contains($this->user_id),
             AttendanceVisibility::None => false,
         };
+    }
+
+    /**
+     * Answers that forward the event to the attendee's friends: any answer
+     * given (not "no response") that friends may see, that is, shown to
+     * everyone or to friends. The same rule as isVisibleGiven() for a
+     * viewer who is the attendee's friend.
+     *
+     * @param  Builder<EventAttendee>  $query
+     * @return Builder<EventAttendee>
+     */
+    protected function scopeForwarding(Builder $query): Builder
+    {
+        return $query->whereIn('status', [AttendanceStatus::Attending, AttendanceStatus::Interested, AttendanceStatus::NotAttending])
+            ->whereIn('attendance_visibility', [AttendanceVisibility::Everyone, AttendanceVisibility::Friends]);
+    }
+
+    /** Whether this answer forwards the event (see scopeForwarding). */
+    public function forwards(): bool
+    {
+        return $this->status !== AttendanceStatus::NoResponse
+            && $this->attendance_visibility !== AttendanceVisibility::None;
     }
 }

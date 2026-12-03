@@ -69,6 +69,8 @@ test('a user downloads their own data and files, without secrets or other people
 
     ContactTagPreference::factory()->create(['user_id' => $user->id, 'contact_user_id' => $friend->id, 'tag_id' => null]);
     $user->leafletMutedContacts()->attach($friend->id);
+    $forwarded = Event::factory()->public()->create(['user_id' => $friend->id, 'name' => 'Difference engine demo']);
+    $user->forwardedEvents()->attach($forwarded->id);
 
     ['data' => $data, 'files' => $files, 'raw' => $raw] = downloadExport($user);
 
@@ -83,6 +85,9 @@ test('a user downloads their own data and files, without secrets or other people
         ->and($data['mutes']['events'][0]['who'])->toBe(['name' => 'Charles Babbage', 'username' => 'charles'])
         ->and($data['mutes']['events'][0]['category'])->toBeNull()
         ->and($data['mutes']['leaflets'])->toBe([['name' => 'Charles Babbage', 'username' => 'charles']])
+        ->and($data['events_forwarded'][0]['event_id'])->toBe($forwarded->id)
+        ->and($data['events_forwarded'][0]['event'])->toBe('Difference engine demo')
+        ->and($data['events_forwarded'][0]['forwarded_at'])->toMatch('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/')
         ->and($files)->toContain('data.json', 'files/avatar.jpg', "files/events/{$event->id}/1.jpg", "files/pictures/{$picture->id}.jpg");
 
     expect($raw)->not->toContain('Charles’s own words')

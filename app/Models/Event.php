@@ -141,6 +141,31 @@ class Event extends Model
     }
 
     /**
+     * The people who forwarded the event with the Forward button. Those who
+     * forward it by a shown answer are not here: see
+     * EventAttendee::scopeForwarding().
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function forwardedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'event_forwards')->withPivot('created_at');
+    }
+
+    /**
+     * Whether the Forward button may forward it: someone who may see it and
+     * does not host it, and only an event meant to spread (public or
+     * searchable). A private event is never forwarded.
+     */
+    public function isForwardableBy(User $user): bool
+    {
+        return ! $this->is_deleted
+            && in_array($this->visibility, [EventVisibility::Public, EventVisibility::Searchable], true)
+            && ! $this->isHostedBy($user)
+            && $this->isVisibleTo($user);
+    }
+
+    /**
      * @return HasMany<EventAttendee, $this>
      */
     public function attendees(): HasMany

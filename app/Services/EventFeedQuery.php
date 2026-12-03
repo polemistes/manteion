@@ -7,12 +7,14 @@ use App\Enums\EventVisibility;
 use App\Enums\FollowStatus;
 use App\Models\ContactTagPreference;
 use App\Models\Event;
+use App\Models\EventAttendee;
 use App\Models\Follow;
 use App\Models\Organizer;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,6 +29,9 @@ class EventFeedQuery
 
     /** Kilometres per degree of latitude, near enough everywhere. */
     private const KM_PER_DEGREE = 111.32;
+
+    /** @var array<int, int>|null */
+    private ?array $friendIds = null;
 
     public function __construct(private User $viewer) {}
 
@@ -52,48 +57,265 @@ class EventFeedQuery
      */
     public function visible(): Builder
     {
+        return $this->base()->where(fn (Builder $query) => $this->whereVisible($query));
+    }
+
+    /**
+     * What the viewer could open, as Event::isVisibleTo() allows: visible()
+     * and the events open to everyone (EventVisibility::openToAll), minus
+     * those hosted by a person the viewer muted, as in visible(). Never a
+     * private event the viewer is not invited to. Forwards reach this far.
+     *
+     * @return Builder<Event>
+     */
+    public function reachable(): Builder
+    {
+        return $this->base()->where(fn (Builder $query) => $this->whereReachable($query));
+    }
+
+    /**
+     * The list and calendar narrowed by host (owner_filter[]): `friends`,
+     * `following`, `organizers` (followed organizers) and people's ids mean
+     * who hosts it, within visible(); `forwarded` adds the events in
+     * reachable() that one of the viewer's friends forwards. The tokens add
+     * up; with no tokens it is visible(), and unknown values alone match
+     * nothing.
+     *
+     * @param  array<int, mixed>  $ownerFilter
+     * @param  Collection<int, int>  $followedIds
+     * @return Builder<Event>
+     */
+    public function hostedOrForwarded(array $ownerFilter, Collection $followedIds): Builder
+    {
+        if ($ownerFilter === []) {
+            return $this->visible();
+        }
+
+        $hostIds = collect($ownerFilter)
+            ->filter(fn (mixed $value) => is_numeric($value))
+            ->map(fn (mixed $value) => (int) $value)
+            ->when(in_array('friends', $ownerFilter, true), fn (Collection $ids) => $ids->merge($this->friendIds()))
+            ->when(in_array('following', $ownerFilter, true), fn (Collection $ids) => $ids->merge($followedIds))
+            ->unique()
+            ->values()
+            ->all();
+        $followsOrganizers = in_array('organizers', $ownerFilter, true);
+
+        $hostedBy = fn (Builder $query) => $this->whereHostedBy($query, $hostIds, $followsOrganizers);
+
+        if (! in_array('forwarded', $ownerFilter, true)) {
+            return $this->visible()->where($hostedBy);
+        }
+
+        $hostTokens = array_diff($ownerFilter, ['forwarded']);
+
+        return $this->base()->where(fn (Builder $query) => $query
+            ->when($hostTokens !== [], fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->where(fn (Builder $query) => $this->whereVisible($query))
+                ->where($hostedBy)))
+            ->orWhere(fn (Builder $query) => $query
+                ->where(fn (Builder $query) => $this->whereReachable($query))
+                ->where(fn (Builder $query) => $this->whereForwardedBy($query, $this->friendIds()))));
+    }
+
+    /**
+     * How many of the viewer's friends forward each of the events that are
+     * in the list only through a forward (outside visible()), for the card's
+     * "Forwarded by 3 of your friends". Events in visible() get no entry.
+     * Three queries for a page, whatever its size.
+     *
+     * @param  array<int, int>  $eventIds
+     * @return array<int, int> event id => number of friends
+     */
+    public function forwardedOnlyCounts(array $eventIds): array
+    {
+        if ($eventIds === []) {
+            return [];
+        }
+
+        $inFeed = $this->visibleIds($eventIds);
+        $outside = array_values(array_diff($eventIds, $inFeed));
+
+        if ($outside === []) {
+            return [];
+        }
+
+        return $this->forwarders($outside, $this->friendIds())
+            ->groupBy('event_id')
+            ->map(fn (Collection $rows) => $rows->pluck('user_id')->unique()->count())
+            ->all();
+    }
+
+    /**
+     * The viewer's friends who forward the event, by button or by an answer
+     * friends may see.
+     *
+     * @return array<int, int>
+     */
+    public function friendsForwarding(Event $event): array
+    {
+        return $this->forwarders([$event->id], $this->friendIds())
+            ->pluck('user_id')
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The (event_id, user_id) pairs of those among $userIds who forward
+     * any of $eventIds: forward rows, and answers that forward
+     * (EventAttendee::scopeForwarding).
+     *
+     * @param  array<int, int>  $eventIds
+     * @param  array<int, int>  $userIds
+     * @return Collection<int, array{event_id: int, user_id: int}>
+     */
+    private function forwarders(array $eventIds, array $userIds): Collection
+    {
+        if ($userIds === []) {
+            return collect();
+        }
+
+        return DB::table('event_forwards')
+            ->select(['event_id', 'user_id'])
+            ->whereIn('event_id', $eventIds)
+            ->whereIn('user_id', $userIds)
+            ->union(EventAttendee::query()
+                ->forwarding()
+                ->select(['event_id', 'user_id'])
+                ->whereIn('event_id', $eventIds)
+                ->whereIn('user_id', $userIds)
+                ->toBase())
+            ->get()
+            ->map(fn (object $row) => ['event_id' => (int) $row->event_id, 'user_id' => (int) $row->user_id]);
+    }
+
+    /**
+     * Which of $eventIds are in visible().
+     *
+     * @param  array<int, int>  $eventIds
+     * @return array<int, int>
+     */
+    private function visibleIds(array $eventIds): array
+    {
+        return Event::query()
+            ->where('is_deleted', false)
+            ->whereIn('events.id', $eventIds)
+            ->where(fn (Builder $query) => $this->whereVisible($query))
+            ->pluck('events.id')
+            ->map(fn (mixed $id) => (int) $id)
+            ->all();
+    }
+
+    /**
+     * Hosted by one of $hostIds, or by an organizer the viewer follows.
+     *
+     * @param  Builder<Event>  $query
+     * @param  array<int, int>  $hostIds
+     */
+    private function whereHostedBy(Builder $query, array $hostIds, bool $followsOrganizers): void
+    {
+        $query->whereIn('user_id', $hostIds)
+            ->when($followsOrganizers, fn (Builder $query) => $query->orWhereIn('organizer_id', DB::table('organizer_follows')
+                ->select('organizer_id')
+                ->where('user_id', $this->viewer->id)));
+    }
+
+    /**
+     * The viewer's friends, asked once per feed.
+     *
+     * @return array<int, int>
+     */
+    private function friendIds(): array
+    {
+        return $this->friendIds ??= $this->viewer->friendIds()->map(fn (mixed $id) => (int) $id)->values()->all();
+    }
+
+    /**
+     * The conditions of visible(), to group inside a where().
+     *
+     * @param  Builder<Event>  $query
+     */
+    private function whereVisible(Builder $query): void
+    {
+        $viewerId = $this->viewer->id;
+        $organizerIds = $this->viewer->organizerIds()->all();
+        $friendIds = $this->friendIds();
+
+        $query->where('user_id', $viewerId)
+            ->orWhereHas('attendees', fn (Builder $attendees) => $attendees->where('user_id', $viewerId))
+            // A spokesperson sees everything of their organizers.
+            ->orWhereIn('organizer_id', $organizerIds)
+            // An organizer's public events reach whoever follows it.
+            ->orWhere(fn (Builder $query) => $query
+                ->whereIn('visibility', [EventVisibility::Public->value, EventVisibility::Searchable->value])
+                ->whereIn('organizer_id', DB::table('organizer_follows')->select('organizer_id')->where('user_id', $viewerId)))
+            // A person's public events reach their friends and the people
+            // following them.
+            ->orWhere(fn (Builder $query) => $this->whereHostNotMuted($query
+                ->whereIn('visibility', [EventVisibility::Public->value, EventVisibility::Searchable->value])
+                ->whereNull('organizer_id')
+                ->where(fn (Builder $owners) => $owners
+                    ->whereIn('user_id', $friendIds)
+                    ->orWhereIn('user_id', Follow::query()
+                        ->select('followed_id')
+                        ->where('follower_id', $viewerId)
+                        ->where('status', FollowStatus::Accepted)))));
+    }
+
+    /**
+     * The conditions of reachable(): visible(), or open to everyone and not
+     * hosted by a person the viewer muted. An organizer is not a person:
+     * its events are not muted, as in visible().
+     *
+     * @param  Builder<Event>  $query
+     */
+    private function whereReachable(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $this->whereVisible($query))
+            ->orWhere(fn (Builder $query) => $query
+                ->whereIn('visibility', EventVisibility::openToAllValues())
+                ->where(fn (Builder $query) => $query
+                    ->whereNotNull('organizer_id')
+                    ->orWhere(fn (Builder $query) => $this->whereHostNotMuted($query))));
+    }
+
+    /**
+     * Leaves out an event whose host the viewer muted: wholly, or for one
+     * of the event's categories.
+     *
+     * @param  Builder<Event>  $query
+     * @return Builder<Event>
+     */
+    private function whereHostNotMuted(Builder $query): Builder
+    {
         $viewerId = $this->viewer->id;
 
-        $fullyMutedContactIds = ContactTagPreference::query()
-            ->where('user_id', $viewerId)
-            ->whereNull('tag_id')
-            ->pluck('contact_user_id')
-            ->all();
+        return $query
+            ->whereNotIn('user_id', ContactTagPreference::query()
+                ->select('contact_user_id')
+                ->where('user_id', $viewerId)
+                ->whereNull('tag_id'))
+            ->whereNotExists(fn (QueryBuilder $muted) => $muted
+                ->select(DB::raw(1))
+                ->from('contact_tag_preferences')
+                ->join('event_tag', 'event_tag.tag_id', '=', 'contact_tag_preferences.tag_id')
+                ->whereColumn('event_tag.event_id', 'events.id')
+                ->whereColumn('contact_tag_preferences.contact_user_id', 'events.user_id')
+                ->where('contact_tag_preferences.user_id', $viewerId));
+    }
 
-        $organizerIds = $this->viewer->organizerIds()->all();
-        $friendIds = $this->viewer->friendIds()->all();
-
-        return $this->base()
-            ->where(function (Builder $query) use ($viewerId, $fullyMutedContactIds, $organizerIds, $friendIds) {
-                $query->where('user_id', $viewerId)
-                    ->orWhereHas('attendees', fn (Builder $attendees) => $attendees->where('user_id', $viewerId))
-                    // A spokesperson sees everything of their organizers.
-                    ->orWhereIn('organizer_id', $organizerIds)
-                    // An organizer's public events reach whoever follows it.
-                    ->orWhere(fn (Builder $query) => $query
-                        ->whereIn('visibility', [EventVisibility::Public->value, EventVisibility::Searchable->value])
-                        ->whereIn('organizer_id', DB::table('organizer_follows')->select('organizer_id')->where('user_id', $viewerId)))
-                    // A person's public events reach their friends and the
-                    // people following them.
-                    ->orWhere(function (Builder $query) use ($viewerId, $fullyMutedContactIds, $friendIds) {
-                        $query->whereIn('visibility', [EventVisibility::Public->value, EventVisibility::Searchable->value])
-                            ->whereNull('organizer_id')
-                            ->where(fn (Builder $owners) => $owners
-                                ->whereIn('user_id', $friendIds)
-                                ->orWhereIn('user_id', Follow::query()
-                                    ->select('followed_id')
-                                    ->where('follower_id', $viewerId)
-                                    ->where('status', FollowStatus::Accepted)))
-                            ->whereNotIn('user_id', $fullyMutedContactIds)
-                            ->whereNotExists(fn (QueryBuilder $muted) => $muted
-                                ->select(DB::raw(1))
-                                ->from('contact_tag_preferences')
-                                ->join('event_tag', 'event_tag.tag_id', '=', 'contact_tag_preferences.tag_id')
-                                ->whereColumn('event_tag.event_id', 'events.id')
-                                ->whereColumn('contact_tag_preferences.contact_user_id', 'events.user_id')
-                                ->where('contact_tag_preferences.user_id', $viewerId));
-                    });
-            });
+    /**
+     * Events that one of $userIds forwards: a forward row, or an answer
+     * that forwards (EventAttendee::scopeForwarding).
+     *
+     * @param  Builder<Event>  $query
+     * @param  array<int, int>  $userIds
+     */
+    private function whereForwardedBy(Builder $query, array $userIds): void
+    {
+        $query->whereIn('events.id', DB::table('event_forwards')->select('event_id')->whereIn('user_id', $userIds))
+            ->orWhereIn('events.id', EventAttendee::query()->forwarding()->select('event_id')->whereIn('user_id', $userIds));
     }
 
     /**

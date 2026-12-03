@@ -152,7 +152,8 @@
         "maybe": "{n} kanskje",
         "away": "{distance} km unna",
         "noOneYet": "Ingen har svart ennå",
-        "by": "ved {name}"
+        "by": "ved {name}",
+        "forwardedBy": "Videresendt av én av vennene dine | Videresendt av {n} av vennene dine"
     },
     "rsvp": {
         "label": "Svaret ditt",
@@ -198,7 +199,8 @@
         "audienceFriends": "Bare vennene dine kan se svaret ditt.",
         "audienceNone": "Bare {host} kan se svaret ditt.",
         "failed": "Fikk ikke lagret svaret. Prøv igjen.",
-        "done": "Ferdig"
+        "done": "Ferdig",
+        "forwardsToo": "Når vennene dine kan se svaret ditt, blir arrangementet også videresendt til dem."
     },
     "filters": {
         "title": "Filtre",
@@ -227,6 +229,7 @@
         "onlySome": "{category}: bare noe av det?",
         "people": "Folk",
         "friends": "Arrangert av venner",
+        "forwarded": "Videresendt av venner",
         "following": "Folk jeg følger",
         "followedOrganizers": "Arrangører jeg følger",
         "searchPeople": "Søk etter folk",
@@ -361,5 +364,14 @@
         "manage": "Maler og tidligere arrangementer",
         "fromTemplate": "Startet fra malen «{name}». Velg en dag, og endre det som er annerledes denne gangen.",
         "fromEvent": "Startet fra «{name}». Velg en dag, og endre det som er annerledes denne gangen."
+    },
+    "forward": {
+        "forward": "Videresend",
+        "forwarded": "Videresendt",
+        "done": "Videresendt til vennene dine",
+        "hint": "Vennene dine finner det under «Videresendt av venner».",
+        "dialogTitle": "Videresendt av",
+        "dialogHint": "Vennene dine som har videresendt det.",
+        "dialogEmpty": "Ingen av vennene dine videresender det lenger."
     }
 }
