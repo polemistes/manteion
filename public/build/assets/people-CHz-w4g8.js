@@ -1,1 +1,0 @@
-import{Cn as e}from"./TestTag-D17OTYZa.js";import{S as t}from"./realtime-DVE9Agr7.js";var n=[`friends`,`pendingFriendRequests`,`sentFriendRequests`,`following`,`pendingFollowRequestsSent`,`followers`,`pendingFollowerRequests`,`friendGroups`,`followingGroups`,`followedOrganizers`,`findResults`,`findOrganizers`];function r(n){e.post(t().url,{user_ids:[n.id]})}export{r as n,n as t};
