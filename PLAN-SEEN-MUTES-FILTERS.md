@@ -1,6 +1,6 @@
 # Plan: Seen button, flyer mutes, the name "flyer", event filters, forwarding and guest lists
 
-Written 2026-12-03 for one Opus session working alone. Five parts, smallest
+Written 2026-12-03 for one Opus session working alone. Six parts, smallest
 first. Each part is one or more commits of its own; nothing is deployed.
 
 ## How to work
@@ -145,7 +145,40 @@ message refused, outsider refused, nothing notified, list order and unread
 unchanged); the typing-indicator cases stay. The tests of the removed
 behaviour are deleted, as approved above.
 
-## Part 4 — Event filters
+## Part 4 — A public event is open to everyone, for now
+
+Today there are three tiers: private (invited people only), public (the
+host's friends and followers, and nobody else: a stranger with the link gets
+a 403), and searchable (anyone; reached with "Make searchable for everyone"
+on the event page, stamped `searchable_paid_at`, built as the future paid
+tier). The owner's decision (2026-12-03): the split between public and
+searchable is for later. For now a public event is open to everyone, as a
+searchable one is.
+
+- One switch, so the later split is a one-line change: a config value
+  (e.g. `config('events.public_open_to_all')`, default true, env override)
+  read in one helper (e.g. `EventVisibility::openToAll()` returning the
+  tiers anyone may see). No data migration; the three enum values, the
+  column and `EventSearchabilityController` with its route stay.
+- Every rule that asks "is it searchable?" asks the helper instead. Find
+  them with `grep -rn Searchable app`: `Event::isVisibleTo()`,
+  `EventFeedQuery::searchable()`, `ofOwner()`, `ofOrganizer()`, and whatever
+  else reads the tier (policies for commenting and answering, private
+  images, the calendar file, moderation). With the switch on, a public event
+  behaves exactly as a searchable one does today everywhere.
+- The feed (`EventFeedQuery::visible()`) is unchanged: strangers' public
+  events do not flow into anyone's list. They are found in search, on the
+  host's profile or organizer page, by link, and through forwards (Part 5).
+- With the switch on, hide "Make searchable for everyone" and the texts
+  about searchability, and reword what describes public, in both languages
+  (today: "Your friends and followers are told and can answer"; it must now
+  say that anyone can find it, and that friends and followers are told).
+- Tests: with the switch on, a stranger opens a public event, finds it in
+  search and on the profile, and it stays out of their feed; with it off,
+  today's behaviour (keep the existing tests running in that state rather
+  than deleting them). Private is untouched in both.
+
+## Part 5 — Event filters
 
 ### Why
 
@@ -265,12 +298,12 @@ Data and server
   the answer rule beside `EventAttendee::isVisibleGiven()`.
 - Forwarding never shows an event to someone who may not see it. With the
   `forwarded` token the base widens from `visible()` to what
-  `Event::isVisibleTo()` allows: `visible()` plus searchable events. Add
+  `Event::isVisibleTo()` allows: `visible()` plus the events open to
+  everyone (Part 4's helper: public and searchable for now). Add
   `EventFeedQuery::reachable()` for that. Never a private event the viewer
-  is not invited to, never a stranger's public (not searchable) event. So a
-  forward can bring a stranger's searchable event into the list, and nothing
-  else that was not already there.
-- Mutes hold in the widened part too: a searchable event hosted by a person
+  is not invited to. So a forward can bring a stranger's public event into
+  the list, and nothing the viewer could not have opened anyway.
+- Mutes hold in the widened part too: an open event hosted by a person
   the viewer muted (wholly, or for one of its categories) stays out unless
   the viewer has an attendee row. Extract the mute conditions of `visible()`
   into one private method and use it in both. A muted friend's forwards
@@ -317,11 +350,11 @@ calendar rows need no line.
   alone does not include an event a friend merely hosts; both give the
   union; `People I follow`, a group and a single person still mean hosting;
   `organizers` works.
-- `forwarded` brings in: a stranger's searchable event a friend answered
-  visibly or forwarded with the button; an event already in the feed that a
-  friend forwarded. It does not bring in: a private event the viewer is not
-  invited to; a stranger's public event; an event only a followed non-friend
-  forwarded.
+- `forwarded` brings in: a stranger's public or searchable event a friend
+  answered visibly or forwarded with the button; an event already in the
+  feed that a friend forwarded. It does not bring in: a private event the
+  viewer is not invited to; an event only a followed non-friend forwarded;
+  and, with Part 4's switch off, a stranger's public event.
 - All three answers forward; `no_response` does not. Visibility `everyone`
   and `friends` forward; `none` does not, unless the button was pressed.
 - The button: forward, take back; refused for the host, for a private event,
@@ -338,7 +371,7 @@ calendar rows need no line.
   search still combines with every filter.
 - Pagination and query-count tests still pass.
 
-## Part 5 — The guest list from an event card
+## Part 6 — The guest list from an event card
 
 On `EventCard.vue` the foot shows faces and "x going" / "y maybe". Today a
 click there opens the event, like the rest of the card. The owner wants a
@@ -380,6 +413,9 @@ preset, renaming the `/leaflets` address or any identifier.
 
 ## Rules to record
 
+- Public is open to everyone for now (owner's decision 2026-12-03): the one
+  switch and helper, that the feed is unchanged, and that the paid
+  searchable tier is kept for later.
 - Seen on a message is only ever deliberate; there are no automatic read
   receipts and no setting for them; a Seen mark notifies nobody.
 - English text says "flyer"; code, tables and addresses say "leaflet".
