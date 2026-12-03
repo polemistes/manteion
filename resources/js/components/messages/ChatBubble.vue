@@ -37,12 +37,10 @@ const props = withDefaults(
         showAvatar: boolean;
         reserveAvatar: boolean;
         showTime: boolean;
-        /** Who has read this one (your newest message only). */
-        seenBy?: { id: number; name: string; avatar_url: string | null }[];
-        /** "Seen" in a direct chat, the readers' faces in a group. */
+        /** "Seen" in a direct chat, the markers' faces in a group. */
         seenAs?: 'caption' | 'faces';
     }>(),
-    { seenBy: () => [], seenAs: 'caption' },
+    { seenAs: 'caption' },
 );
 
 const emit = defineEmits<{
@@ -53,7 +51,7 @@ const emit = defineEmits<{
     delete: [];
     report: [];
     retry: [];
-    markSeen: [];
+    toggleSeen: [];
     viewImage: [index: number];
 }>();
 
@@ -64,20 +62,9 @@ const mine = computed(() => props.message.is_mine);
 
 const page = usePage();
 
-// Who has seen this message: the automatic "Seen" (your newest message,
-// governed by the privacy switches) and the deliberate marks on any
-// message, each person once. Your own mark is for the others to see.
-const seen = computed(() => {
-    const people = new Map<number, (typeof props.seenBy)[number]>();
-
-    for (const person of [...props.message.seen_by, ...props.seenBy]) {
-        if (person.id !== page.props.auth.user.id) {
-            people.set(person.id, person);
-        }
-    }
-
-    return [...people.values()];
-});
+// Who has marked this message as seen, on purpose (the only "Seen"
+// there is). The reader's own mark shows here too, as the others see it.
+const seen = computed(() => props.message.seen_by);
 
 const markedByMe = computed(() =>
     props.message.seen_by.some(
@@ -90,44 +77,17 @@ const markable = computed(
     () => !mine.value && !deleted.value && !props.message.pending,
 );
 
-// A double click (mouse) or double tap (touch) marks it as seen. A tap is a
-// pointerup; two within 300 ms count. Mouse goes through dblclick.
-let lastTapAt = 0;
-let lastMarkAt = 0;
-
-function tryMarkSeen(): void {
-    const now = Date.now();
-
-    if (!markable.value || markedByMe.value || now - lastMarkAt < 600) {
-        return;
-    }
-
-    lastMarkAt = now;
-    emit('markSeen');
-}
-
-function onPointerUp(event: PointerEvent): void {
-    cancelPress();
-
-    if (event.pointerType !== 'touch') {
-        return;
-    }
-
-    const now = Date.now();
-
-    if (now - lastTapAt < 300) {
-        lastTapAt = 0;
-        tryMarkSeen();
-    } else {
-        lastTapAt = now;
-    }
-}
-
 const seenLabel = computed(() =>
     t('messages.show.seenBy', {
         names: new Intl.ListFormat(locale.value === 'nb' ? 'nb' : 'en', {
             type: 'conjunction',
-        }).format(seen.value.map((person) => person.name)),
+        }).format(
+            seen.value.map((person) =>
+                person.id === page.props.auth.user.id
+                    ? t('messages.show.seenByYou')
+                    : person.name,
+            ),
+        ),
     }),
 );
 const deleted = computed(() => props.message.is_deleted);
@@ -218,10 +178,9 @@ onBeforeUnmount(cancelPress);
                 <div
                     class="relative min-w-0 animate-[rise-in_160ms_var(--ease-enter)] touch-manipulation select-text"
                     @pointerdown="onPointerDown"
-                    @pointerup="onPointerUp"
+                    @pointerup="cancelPress"
                     @pointerleave="cancelPress"
                     @pointercancel="cancelPress"
-                    @dblclick="tryMarkSeen"
                     @contextmenu="canAct && $event.preventDefault()"
                 >
                     <p
@@ -352,6 +311,30 @@ onBeforeUnmount(cancelPress);
                                 aria-hidden="true"
                             />
                         </button>
+                        <button
+                            v-if="markable"
+                            type="button"
+                            :aria-pressed="markedByMe"
+                            :title="
+                                t('messages.show.markSeen', {
+                                    name: props.message.sender.name,
+                                })
+                            "
+                            class="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-label font-semibold"
+                            :class="
+                                markedByMe
+                                    ? 'bg-ink text-on-ink'
+                                    : 'text-ink-muted hover:bg-surface-2 hover:text-ink'
+                            "
+                            @click="emit('toggleSeen')"
+                        >
+                            <CheckCheck
+                                :size="16"
+                                :stroke-width="2"
+                                aria-hidden="true"
+                            />
+                            {{ t('messages.show.seen') }}
+                        </button>
                         <span
                             class="mx-0.5 h-5 w-px bg-line"
                             aria-hidden="true"
@@ -370,17 +353,6 @@ onBeforeUnmount(cancelPress);
                                     />
                                 </button>
                             </template>
-                            <MenuItem
-                                v-if="markable"
-                                :icon="CheckCheck"
-                                :disabled="markedByMe"
-                                @select="emit('markSeen')"
-                                >{{
-                                    t('messages.show.markSeen', {
-                                        name: props.message.sender.name,
-                                    })
-                                }}</MenuItem
-                            >
                             <MenuItem
                                 v-if="body"
                                 :icon="Copy"

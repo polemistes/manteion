@@ -13,8 +13,7 @@ type PrivacyKey =
     | 'show_friends_list'
     | 'appear_in_friends_lists'
     | 'searchable'
-    | 'share_typing'
-    | 'share_read_receipts';
+    | 'share_typing';
 
 /** Who may follow you, find you and see your friends, and what chats show of you. Each switch saves at once. */
 const props = defineProps<{
@@ -60,7 +59,7 @@ const groups: { label: string; keys: PrivacyKey[] }[] = [
     },
     {
         label: 'settings.privacy.messages',
-        keys: ['share_typing', 'share_read_receipts'],
+        keys: ['share_typing'],
     },
 ];
 </script>

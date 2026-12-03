@@ -102,7 +102,6 @@ class PersonalDataExport
                     'appear_in_friends_lists' => $user->appear_in_friends_lists,
                     'searchable' => $user->searchable,
                     'share_typing' => $user->share_typing,
-                    'share_read_receipts' => $user->share_read_receipts,
                     'theme_mode' => $this->plain($user->theme_mode),
                     'theme_style' => $this->plain($user->theme_style),
                     'notifications' => $user->notificationSettings(),

@@ -236,53 +236,7 @@ test('someone who left a group no longer gets its messages, whatever they still 
         ->toContain("private-App.Models.User.{$a->id}", "private-App.Models.User.{$b->id}");
 });
 
-test('reading a conversation tells the others when, for their "Seen", if the reader shows that', function () {
-    $broadcaster = chatBroadcaster();
-    [$sender, $reader] = User::factory()->count(2)->create()->all();
-    $sender->update(['share_read_receipts' => true]);
-    $reader->update(['share_read_receipts' => true]);
-    $conversation = chatBroadcastConversation([$sender, $reader]);
-    Message::factory()->create(['conversation_id' => $conversation->id, 'user_id' => $sender->id]);
-
-    $this->actingAs($reader)->postJson("/messages/{$conversation->id}/read")->assertNoContent();
-
-    $read = $broadcaster->named('conversation.read');
-    expect($read)->toHaveCount(1)
-        ->and($read[0]['channels'])->toBe(["private-App.Models.User.{$sender->id}"])
-        ->and($read[0]['payload']['conversation_id'])->toBe($conversation->id)
-        ->and($read[0]['payload']['user_id'])->toBe($reader->id)
-        ->and($read[0]['payload']['read_at'])->not->toBeNull();
-});
-
-test('a read is told only to those who show their own reads: it goes both ways', function () {
-    $broadcaster = chatBroadcaster();
-    [$showing, $notShowing, $reader] = User::factory()->count(3)->create()->all();
-    $showing->update(['share_read_receipts' => true]);
-    $reader->update(['share_read_receipts' => true]);
-    $conversation = chatBroadcastConversation([$showing, $notShowing, $reader], 'Hikers');
-    Message::factory()->create(['conversation_id' => $conversation->id, 'user_id' => $notShowing->id]);
-
-    $this->actingAs($reader)->postJson("/messages/{$conversation->id}/read")->assertNoContent();
-
-    $read = $broadcaster->named('conversation.read');
-    expect($read)->toHaveCount(1)
-        ->and($read[0]['channels'])->toBe(["private-App.Models.User.{$showing->id}"]);
-});
-
-test('opening a conversation with something new in it tells the others it was read, if the reader shows that', function () {
-    $broadcaster = chatBroadcaster();
-    [$sender, $reader] = User::factory()->count(2)->create()->all();
-    $sender->update(['share_read_receipts' => true]);
-    $reader->update(['share_read_receipts' => true]);
-    $conversation = chatBroadcastConversation([$sender, $reader]);
-    Message::factory()->create(['conversation_id' => $conversation->id, 'user_id' => $sender->id]);
-
-    $this->actingAs($reader)->get("/messages/{$conversation->id}")->assertOk();
-
-    expect($broadcaster->named('conversation.read'))->toHaveCount(1);
-});
-
-test('a reader who has not chosen to show that they have read tells no one, by either route', function () {
+test('reading a conversation tells no one, by either route: there are no automatic read receipts', function () {
     $broadcaster = chatBroadcaster();
     [$sender, $reader] = User::factory()->count(2)->create()->all();
     $conversation = chatBroadcastConversation([$sender, $reader]);
@@ -292,6 +246,8 @@ test('a reader who has not chosen to show that they have read tells no one, by e
     Message::factory()->create(['conversation_id' => $conversation->id, 'user_id' => $sender->id]);
     $this->actingAs($reader)->postJson("/messages/{$conversation->id}/read")->assertNoContent();
 
-    expect($broadcaster->named('conversation.read'))->toHaveCount(0)
+    $toSender = array_filter($broadcaster->sent, fn (array $sent) => in_array("private-App.Models.User.{$sender->id}", $sent['channels'], true));
+
+    expect($toSender)->toBe([])
         ->and($conversation->participantFor($reader)->fresh()->last_read_at)->not->toBeNull();
 });

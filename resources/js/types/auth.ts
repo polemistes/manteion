@@ -8,7 +8,6 @@ export type User = {
     role: UserRole;
     allow_public_follow: boolean;
     share_typing: boolean;
-    share_read_receipts: boolean;
     avatar_url: string | null;
     bio: string | null;
     email_verified_at: string | null;

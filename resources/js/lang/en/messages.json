@@ -69,6 +69,7 @@
         "noMessagesYet": "No messages yet. Say hello.",
         "seen": "Seen",
         "seenBy": "Seen by {names}",
+        "seenByYou": "you",
         "markSeen": "Let {name} know you’ve seen this",
         "attachPhoto": "Add a photo",
         "takePhoto": "Take a photo",
@@ -76,8 +77,7 @@
         "photo": "Photo",
         "photoUnreadable": "That photo couldn’t be read.",
         "viewPhoto": "View the photo",
-        "closePhoto": "Close the photo",
-        "markedSeen": "{name} will see that you’ve seen it"
+        "closePhoto": "Close the photo"
     },
     "create": {
         "title": "New message",

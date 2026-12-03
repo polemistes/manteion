@@ -38,7 +38,6 @@ class UserFactory extends Factory
             // As the database defaults: typing shows unless turned off, read
             // receipts only once turned on.
             'share_typing' => true,
-            'share_read_receipts' => false,
             'remember_token' => Str::random(10),
         ];
     }

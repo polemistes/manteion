@@ -45,8 +45,6 @@ export type ConversationChannelOptions = {
     onUpdate?: (message: MessageSummary) => void;
     /** Someone joined or left: reload the participants. */
     onParticipants?: () => void;
-    /** Someone else read the conversation up to `readAt`, for "Seen". */
-    onRead?: (userId: number, readAt: string | null) => void;
     /** Someone else started (or is still) typing. typingUsers tracks the same. */
     onTyping?: (user: TypingUser) => void;
     /**
@@ -183,7 +181,7 @@ export function useConversationChannel(
 
     let current: number | null = null;
     let joined: { channel: PrivateChannel; release: () => void } | null = null;
-    // Messages and reads come on the user's own channel, which only the
+    // Messages and their changes come on the user's own channel, which only the
     // conversation's participants get (see ConversationParticipant::channelsFor).
     let mine: { channel: PrivateChannel; release: () => void } | null = null;
     let stopSubscribed: (() => void) | null = null;
@@ -248,16 +246,6 @@ export function useConversationChannel(
     const handleUpdated = (payload: { message: BroadcastMessage }): void => {
         if (payload.message.conversation_id === current) {
             options.onUpdate?.(toMessageSummary(payload.message, viewer()));
-        }
-    };
-
-    const handleRead = (payload: {
-        conversation_id: number;
-        user_id: number;
-        read_at: string | null;
-    }): void => {
-        if (payload.conversation_id === current) {
-            options.onRead?.(payload.user_id, payload.read_at);
         }
     };
 
@@ -457,8 +445,7 @@ export function useConversationChannel(
         mine = joinPrivateChannel(`App.Models.User.${viewer().id}`);
         mine?.channel
             .listen('.message.sent', handleSent)
-            .listen('.message.updated', handleUpdated)
-            .listen('.conversation.read', handleRead);
+            .listen('.message.updated', handleUpdated);
 
         startViewing();
     }
@@ -479,8 +466,7 @@ export function useConversationChannel(
         if (mine) {
             mine.channel
                 .stopListening('.message.sent', handleSent)
-                .stopListening('.message.updated', handleUpdated)
-                .stopListening('.conversation.read', handleRead);
+                .stopListening('.message.updated', handleUpdated);
             mine.release();
             mine = null;
         }

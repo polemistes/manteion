@@ -64,7 +64,6 @@ test('the privacy page gets every privacy switch', function () {
                 'appear_in_friends_lists' => false,
                 'searchable' => true,
                 'share_typing' => true,
-                'share_read_receipts' => false,
             ]));
 });
 

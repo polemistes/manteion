@@ -24,7 +24,8 @@ Route::delete('/messages/{conversation}/messages/{message}', [ConversationMessag
     ->scopeBindings();
 Route::post('/messages/{conversation}/participants', [ConversationParticipantController::class, 'store'])->name('messages.participants.store');
 Route::delete('/messages/{conversation}/participants', [ConversationParticipantController::class, 'destroy'])->name('messages.participants.destroy');
-Route::post('/messages/{conversation}/messages/{message}/seen', [MessageSeenController::class, 'store'])->name('messages.messages.seen');
+Route::post('/messages/{conversation}/messages/{message}/seen', [MessageSeenController::class, 'store'])->name('messages.messages.seen.store');
+Route::delete('/messages/{conversation}/messages/{message}/seen', [MessageSeenController::class, 'destroy'])->name('messages.messages.seen.destroy');
 Route::post('/messages/{conversation}/read', [ConversationReadController::class, 'store'])->name('messages.read');
 Route::post('/messages/{conversation}/presence', [ConversationPresenceController::class, 'store'])->name('messages.presence');
 Route::put('/messages/{conversation}/mute', [ConversationMuteController::class, 'update'])->name('messages.mute');

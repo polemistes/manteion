@@ -13,7 +13,7 @@ import {
     Trash,
     Video,
 } from '@lucide/vue';
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmojiPicker from '@/components/EmojiPicker.vue';
 import ImageLightbox from '@/components/ImageLightbox.vue';
@@ -54,11 +54,14 @@ import {
     mute as muteRoute,
     send as sendRoute,
 } from '@/routes/messages';
-import { seen as markMessageSeen } from '@/routes/messages/messages';
 import {
     destroy as destroyMessageRoute,
     index as messagesPageRoute,
 } from '@/routes/messages/messages';
+import {
+    destroy as unmarkMessageSeen,
+    store as markMessageSeen,
+} from '@/routes/messages/messages/seen';
 import {
     destroy as leaveRoute,
     store as addParticipantRoute,
@@ -132,24 +135,6 @@ function callOther(): void {
     }
 }
 
-// When each of the others last read the conversation: from the page, then
-// live as they read.
-const readTimes = ref(new Map<number, string | null>());
-
-watch(
-    others,
-    (people) => {
-        readTimes.value = new Map(
-            people.map((person) => [person.id, person.last_read_at]),
-        );
-    },
-    { immediate: true },
-);
-
-function read(userId: number, readAt: string | null): void {
-    readTimes.value = new Map(readTimes.value).set(userId, readAt);
-}
-
 const subtitle = computed(() => {
     if (!isGroup.value) {
         const other = others.value[0];
@@ -187,28 +172,6 @@ const messages = computed<ChatMessage[]>(() => {
     }
 
     return [...byId.values()].sort((a, b) => a.id - b.id).concat(pending.value);
-});
-
-// Under your message when it is the newest: who has read it since. In a
-// direct chat that is "Seen"; in a group, their faces.
-const seenBy = computed(() => {
-    const last = messages.value.at(-1);
-
-    if (!last || !last.is_mine || last.pending || last.is_deleted) {
-        return [];
-    }
-
-    const sentAt = Date.parse(last.created_at);
-
-    return others.value.filter((person) => {
-        const readAt = readTimes.value.get(person.id);
-
-        return (
-            readAt !== null &&
-            readAt !== undefined &&
-            Date.parse(readAt) >= sentAt
-        );
-    });
 });
 
 const newestId = computed(() =>
@@ -405,7 +368,6 @@ const { typingUsers, whisperTyping, markRead } = useConversationChannel(
     {
         onMessage: arrived,
         onUpdate: (message) => setExtra(message),
-        onRead: read,
         onParticipants: () =>
             router.reload({
                 only: [
@@ -624,33 +586,39 @@ async function react(message: ChatMessage, emoji: string): Promise<void> {
     }
 }
 
-// A deliberate "I have seen this" on someone else's message, shown under
-// it to everyone whatever the privacy switches say.
-async function markSeen(message: ChatMessage): Promise<void> {
+// "Seen" on someone else's message: a deliberate mark, shown under it to
+// everyone in the conversation (the reader included). Pressing again takes
+// it back. Nobody is notified; the others' open threads update quietly.
+function seenByMe(message: ChatMessage): boolean {
+    return message.seen_by.some(
+        (person) => person.id === page.props.auth.user.id,
+    );
+}
+
+async function toggleSeen(message: ChatMessage): Promise<void> {
     const me = page.props.auth.user;
 
-    if (
-        message.pending ||
-        message.is_deleted ||
-        message.is_mine ||
-        message.seen_by.some((person) => person.id === me.id)
-    ) {
+    if (message.pending || message.is_deleted || message.is_mine) {
         return;
     }
 
+    const marked = seenByMe(message);
     const before = message;
 
     setExtra({
         ...message,
-        seen_by: [
-            ...message.seen_by,
-            { id: me.id, name: me.name, avatar_url: me.avatar_url },
-        ],
+        seen_by: marked
+            ? message.seen_by.filter((person) => person.id !== me.id)
+            : [
+                  ...message.seen_by,
+                  { id: me.id, name: me.name, avatar_url: me.avatar_url },
+              ],
     });
 
     try {
+        const endpoint = marked ? unmarkMessageSeen : markMessageSeen;
         const response = await requestJson<{ message: MessageSummary }>(
-            markMessageSeen([props.conversation.id, message.id]),
+            endpoint([props.conversation.id, message.id]),
             {},
         );
         const latest = current(message.id);
@@ -658,13 +626,6 @@ async function markSeen(message: ChatMessage): Promise<void> {
         if (response?.message && latest) {
             setExtra({ ...latest, seen_by: response.message.seen_by });
         }
-
-        // Nothing shows under the message for you (the mark is for the
-        // others), so say that it went through.
-        toast({
-            title: t('messages.show.markedSeen', { name: message.sender.name }),
-            icon: CheckCheck,
-        });
     } catch {
         setExtra(before);
         toastError(t('ui.somethingWentWrong'));
@@ -962,9 +923,6 @@ async function leave(): Promise<void> {
                                     index === group.messages.length - 1
                                 "
                                 :reserve-avatar="isGroup && !group.mine"
-                                :seen-by="
-                                    message === messages.at(-1) ? seenBy : []
-                                "
                                 :seen-as="isGroup ? 'faces' : 'caption'"
                                 :show-time="index === group.messages.length - 1"
                                 @react="react(message, $event)"
@@ -974,7 +932,7 @@ async function leave(): Promise<void> {
                                 @delete="remove(message)"
                                 @report="report('message', message.id)"
                                 @retry="retry(message)"
-                                @mark-seen="markSeen(message)"
+                                @toggle-seen="toggleSeen(message)"
                                 @view-image="
                                     viewing = {
                                         pictures: message.pictures,
@@ -1041,13 +999,15 @@ async function leave(): Promise<void> {
         :title="t('messages.show.actions')"
         hide-title
     >
+        <!-- Five quick reactions, the picker and Seen: 44px each, so the
+             row fits a 360px phone. -->
         <div class="flex items-center justify-between gap-1 pb-3">
             <button
                 v-for="emoji in QUICK_REACTIONS"
                 :key="emoji"
                 type="button"
                 :aria-label="t('messages.show.react', { emoji })"
-                class="grid size-12 place-items-center rounded-full bg-surface-2 text-[24px] leading-none"
+                class="grid size-11 shrink-0 place-items-center rounded-full bg-surface-2 text-[22px] leading-none"
                 @click="actOnSheet((message) => react(message, emoji))"
             >
                 {{ emoji }}
@@ -1055,37 +1015,33 @@ async function leave(): Promise<void> {
             <button
                 type="button"
                 :aria-label="t('messages.show.moreReactions')"
-                class="grid size-12 place-items-center rounded-full bg-surface-2 text-ink-muted"
+                class="grid size-11 shrink-0 place-items-center rounded-full bg-surface-2 text-ink-muted"
                 @click="pickFromSheet"
             >
-                <SmilePlus :size="22" :stroke-width="1.8" aria-hidden="true" />
+                <SmilePlus :size="21" :stroke-width="1.8" aria-hidden="true" />
             </button>
-        </div>
-        <div class="border-t border-line pt-2">
             <button
-                v-if="
-                    actionsFor && !actionsFor.is_mine && !actionsFor.is_deleted
-                "
+                v-if="actionsFor && !actionsFor.is_mine"
                 type="button"
-                class="flex h-12 w-full items-center gap-3 rounded-md px-3 text-left hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-45"
-                :disabled="
-                    actionsFor.seen_by.some(
-                        (person) => person.id === page.props.auth.user.id,
-                    )
-                "
-                @click="actOnSheet(markSeen)"
-            >
-                <CheckCheck
-                    :size="18"
-                    class="text-ink-muted"
-                    aria-hidden="true"
-                />
-                {{
+                :aria-pressed="seenByMe(actionsFor)"
+                :title="
                     t('messages.show.markSeen', {
                         name: actionsFor.sender.name,
                     })
-                }}
+                "
+                class="flex h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-px rounded-xl px-1 text-caption leading-none font-semibold"
+                :class="
+                    seenByMe(actionsFor)
+                        ? 'bg-ink text-on-ink'
+                        : 'bg-surface-2 text-ink-muted'
+                "
+                @click="actOnSheet(toggleSeen)"
+            >
+                <CheckCheck :size="17" :stroke-width="2" aria-hidden="true" />
+                {{ t('messages.show.seen') }}
             </button>
+        </div>
+        <div class="border-t border-line pt-2">
             <button
                 v-if="actionsFor?.body"
                 type="button"

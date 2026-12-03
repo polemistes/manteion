@@ -69,6 +69,7 @@
         "noMessagesYet": "Ingen meldinger ennå. Si hei.",
         "seen": "Sett",
         "seenBy": "Sett av {names}",
+        "seenByYou": "deg",
         "markSeen": "La {name} få vite at du har sett dette",
         "attachPhoto": "Legg til et bilde",
         "takePhoto": "Ta et bilde",
@@ -76,8 +77,7 @@
         "photo": "Bilde",
         "photoUnreadable": "Bildet kunne ikke leses.",
         "viewPhoto": "Vis bildet",
-        "closePhoto": "Lukk bildet",
-        "markedSeen": "{name} får vite at du har sett det"
+        "closePhoto": "Lukk bildet"
     },
     "create": {
         "title": "Ny melding",

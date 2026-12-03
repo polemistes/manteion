@@ -28,7 +28,6 @@ class UpdatePrivacySettingsRequest extends FormRequest
             'appear_in_friends_lists' => ['sometimes', 'boolean:strict'],
             'searchable' => ['sometimes', 'boolean:strict'],
             'share_typing' => ['sometimes', 'boolean:strict'],
-            'share_read_receipts' => ['sometimes', 'boolean:strict'],
         ];
     }
 }

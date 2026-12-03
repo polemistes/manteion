@@ -3,14 +3,13 @@
 use App\Enums\UserRole;
 use App\Models\User;
 
-/** Every switch as a new account has it: open to others, except showing that you have read. */
+/** Every switch as a new account has it: open to others. */
 const PRIVACY_DEFAULTS = [
     'allow_public_follow' => true,
     'show_friends_list' => true,
     'appear_in_friends_lists' => true,
     'searchable' => true,
     'share_typing' => true,
-    'share_read_receipts' => false,
 ];
 
 /**
