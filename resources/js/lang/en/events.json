@@ -119,7 +119,7 @@
         "saveGuests": "Save guests as a group",
         "guestGroupTitle": "Save the guests as a group",
         "guestGroupCount": "{n} of the guests is your friend and goes in the group. | {n} of the guests are your friends and go in the group.",
-        "guestGroupHint": "Next time you can invite the whole group at once. Change it under People.",
+        "guestGroupHint": "Next time you can invite the whole group at once. Change it under Contacts.",
         "guestGroupName": "Group name",
         "guestGroupSave": "Save group",
         "guestGroupSaved": "Group saved"

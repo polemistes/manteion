@@ -1,6 +1,6 @@
 {
-    "title": "People",
-    "lede": "Your friends, the people you follow and the people who follow you.",
+    "title": "Contacts",
+    "lede": "Your friends, the people and organizers you follow, and the people who follow you.",
     "search": "Search friends, following and followers",
     "searchPlaceholder": "Search by name",
     "tabs": {
@@ -96,11 +96,11 @@
         "deleted": "{name} is deleted."
     },
     "find": {
-        "title": "Find people",
-        "hint": "Search by name or username. They’ll get a friend request or a follow.",
-        "label": "Find people by name or username",
+        "title": "Find people and organizers",
+        "hint": "Search by name or username. People get a friend request or a follow; organizers, such as venues and groups, can be followed.",
+        "label": "Find people or organizers by name or username",
         "placeholder": "Name or {'@'}username",
-        "none": "No one found for “{query}”. Only people who let themselves be found show up.",
+        "none": "No one found for “{query}”. Only people who let themselves be found show up, and organizers.",
         "addFriend": "Add friend",
         "follow": "Follow",
         "requested": "Requested",

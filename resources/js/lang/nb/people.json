@@ -1,6 +1,6 @@
 {
     "title": "Kontakter",
-    "lede": "Vennene dine, folk du følger og folk som følger deg.",
+    "lede": "Vennene dine, folk og arrangører du følger, og folk som følger deg.",
     "search": "Søk blant venner, folk du følger og følgere",
     "searchPlaceholder": "Søk etter navn",
     "tabs": {
@@ -96,11 +96,11 @@
         "deleted": "{name} er slettet."
     },
     "find": {
-        "title": "Finn folk",
-        "hint": "Søk etter navn eller brukernavn. De får en venneforespørsel eller en følger.",
-        "label": "Finn folk etter navn eller brukernavn",
+        "title": "Finn folk og arrangører",
+        "hint": "Søk etter navn eller brukernavn. Folk får en venneforespørsel eller en følger; arrangører, som scener og grupper, kan du følge.",
+        "label": "Finn folk eller arrangører etter navn eller brukernavn",
         "placeholder": "Navn eller {'@'}brukernavn",
-        "none": "Fant ingen for «{query}». Bare folk som lar seg finne, dukker opp.",
+        "none": "Fant ingen for «{query}». Bare folk som lar seg finne, dukker opp, og arrangører.",
         "addFriend": "Legg til venn",
         "follow": "Følg",
         "requested": "Forespurt",
