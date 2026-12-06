@@ -46,6 +46,21 @@ test('requesting a reset link for an email with no matches responds the same way
     expect(PasswordResetRequest::query()->count())->toBe(0);
 });
 
+test('asking for reset links too often is answered with a message under the email, not a bare 429 page', function () {
+    Mail::fake();
+    $ask = fn () => $this->from('/forgot-password')
+        ->withHeader('X-Inertia', 'true')
+        ->post('/forgot-password', ['email' => 'often@example.com']);
+
+    foreach (range(1, 3) as $ignored) {
+        $ask()->assertSessionHasNoErrors();
+    }
+
+    $ask()
+        ->assertRedirect('/forgot-password')
+        ->assertSessionHasErrors(['email' => 'Please wait before retrying.']);
+});
+
 test('requesting a new link replaces a users previous pending token', function () {
     Mail::fake();
     $user = User::factory()->create(['email' => 'again@example.com']);

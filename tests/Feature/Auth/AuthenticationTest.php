@@ -41,6 +41,35 @@ test('a user cannot log in with an incorrect password', function () {
     $response->assertInvalid(['username']);
 });
 
+test('too many login attempts are answered with a message under the username, not a bare 429 page', function () {
+    $user = User::factory()->create();
+    $attempt = fn () => $this->from('/login')
+        ->withHeader('X-Inertia', 'true')
+        ->post('/login', ['username' => $user->username, 'password' => 'wrong-password']);
+
+    foreach (range(1, 5) as $ignored) {
+        $attempt();
+    }
+
+    $response = $attempt();
+
+    $response->assertRedirect('/login');
+    $response->assertInvalid(['username' => 'Too many login attempts. Please try again in ']);
+    $this->assertGuest();
+});
+
+test('the message about too many login attempts follows the chosen language', function () {
+    $user = User::factory()->create();
+    $this->put('/locale', ['locale' => 'nb']);
+
+    foreach (range(1, 5) as $ignored) {
+        $this->post('/login', ['username' => $user->username, 'password' => 'wrong-password']);
+    }
+
+    $this->post('/login', ['username' => $user->username, 'password' => 'wrong-password'])
+        ->assertInvalid(['username' => 'For mange innloggingsforsøk. Prøv igjen om ']);
+});
+
 test('two accounts sharing an email can each log in with their own username', function () {
     $first = User::factory()->create(['email' => 'shared@example.com', 'username' => 'first_account']);
     $second = User::factory()->create(['email' => 'shared@example.com', 'username' => 'second_account']);

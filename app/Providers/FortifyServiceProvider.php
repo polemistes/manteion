@@ -10,10 +10,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Laravel\Fortify\Actions\AttemptToAuthenticate;
 use Laravel\Fortify\Actions\PrepareAuthenticatedSession;
 use Laravel\Fortify\Fortify;
+use Symfony\Component\HttpFoundation\Response;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -55,13 +57,34 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('login', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return Limit::perMinute(5)->by($throttleKey)->response(
+                fn (Request $request, array $headers) => $this->rejectAsFieldError(Fortify::username(), __('auth.throttle', [
+                    'seconds' => $headers['Retry-After'],
+                    'minutes' => ceil($headers['Retry-After'] / 60),
+                ])),
+            );
         });
 
         RateLimiter::for('password-email', function (Request $request) {
             $throttleKey = Str::transliterate(Str::lower($request->string('email')->value()).'|'.$request->ip());
 
-            return Limit::perMinute(3)->by($throttleKey);
+            return Limit::perMinute(3)->by($throttleKey)->response(
+                fn () => $this->rejectAsFieldError('email', __('passwords.throttled')),
+            );
         });
+    }
+
+    /**
+     * Answers a request over its rate limit the way a failed validation is
+     * answered, so the form shows the message under the field. Left alone,
+     * the throttle answers with a bare 429 page, which Inertia can only show
+     * as a white box on top of the form.
+     *
+     * @throws ValidationException
+     */
+    private function rejectAsFieldError(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => [$message]])
+            ->status(Response::HTTP_TOO_MANY_REQUESTS);
     }
 }
