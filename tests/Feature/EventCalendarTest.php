@@ -117,7 +117,7 @@ test('the calendar narrows to organizers the viewer follows, as the list does', 
             ->where('filters.owner_filter', ['organizers']));
 });
 
-test('the calendar shows what friends forward when asked, as the list does', function () {
+test('the calendar shows what friends forward, as the list does, with its forwarded line', function () {
     $viewer = User::factory()->create();
     $friend = User::factory()->create();
     $stranger = User::factory()->create();
@@ -127,7 +127,10 @@ test('the calendar shows what friends forward when asked, as the list does', fun
     $friend->forwardedEvents()->attach($forwarded->id);
 
     $this->actingAs($viewer)->get('/events/calendar')
-        ->assertInertia(fn ($page) => $page->has('events', 0));
+        ->assertInertia(fn ($page) => $page
+            ->has('events', 1)
+            ->where('events.0.name', 'Forwarded')
+            ->where('events.0.forwarded_by_count', 1));
 
     $this->actingAs($viewer)->get('/events/calendar?owner_filter[]=forwarded')
         ->assertInertia(fn ($page) => $page

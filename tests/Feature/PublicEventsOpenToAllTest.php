@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Event;
+use App\Models\Friendship;
 use App\Models\Organizer;
 use App\Models\User;
 
@@ -46,6 +47,18 @@ test('with the switch on, a strangers public event still stays out of the list',
 
     $this->actingAs($stranger)->get('/')
         ->assertInertia(fn ($page) => $page->has('events', 0));
+});
+
+test('with the switch on, a strangers public event is in the list once a friend forwards it', function () {
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+    $event = Event::factory()->public()->create(['starts_at' => now()->addDays(2)]);
+    Event::factory()->public()->create(['starts_at' => now()->addDays(3)]);
+    $friend->forwardedEvents()->attach($event->id);
+
+    $this->actingAs($viewer)->get('/')
+        ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $event->id));
 });
 
 test('a private event stays closed to strangers either way', function (bool $openToAll) {

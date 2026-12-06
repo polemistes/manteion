@@ -94,7 +94,7 @@ class EventController extends Controller
         $events = $feed->ordered($query, $nearPoint, $sort === 'added')->paginate(self::PER_PAGE)->withQueryString();
 
         return Inertia::render('events/Index', [
-            'events' => $this->summarizeEvents($events->getCollection(), $user, $nearPoint, $this->forwardedCounts($feed, $request, $events->getCollection())),
+            'events' => $this->summarizeEvents($events->getCollection(), $user, $nearPoint, $this->forwardedCounts($feed, $events->getCollection())),
             'pagination' => $this->summarizePagination($events),
             'invitations' => fn () => $this->summarizeEvents($this->pendingInvitationsFor($user, $feed), $user),
             'calendarDays' => fn () => $this->eventDaysThisMonth($feed),
@@ -144,7 +144,7 @@ class EventController extends Controller
             ->get();
 
         return Inertia::render('events/Calendar', [
-            'events' => $this->summarizeEvents($events, $user, forwardedCounts: $this->forwardedCounts($feed, $request, $events)),
+            'events' => $this->summarizeEvents($events, $user, forwardedCounts: $this->forwardedCounts($feed, $events)),
             'calendar' => [
                 'view' => $view,
                 'date' => $anchor->toDateString(),
@@ -642,7 +642,7 @@ class EventController extends Controller
         $last = $first->endOfMonth()->startOfDay();
         $days = [];
 
-        $feed->happeningBetween($feed->visible(), $first->toDateString(), $last->toDateString())
+        $feed->happeningBetween($feed->listed(), $first->toDateString(), $last->toDateString())
             ->toBase()
             ->select(['events.starts_at', 'events.ends_at'])
             ->get()
@@ -686,18 +686,14 @@ class EventController extends Controller
     }
 
     /**
-     * With "Forwarded by friends" on: how many friends forward each event
-     * that is in the list only through a forward.
+     * How many friends forward each event that is in the list only through
+     * a forward, for the card's "Forwarded by 3 of your friends".
      *
      * @param  Collection<int, Event>  $events
      * @return array<int, int>
      */
-    private function forwardedCounts(EventFeedQuery $feed, Request $request, Collection $events): array
+    private function forwardedCounts(EventFeedQuery $feed, Collection $events): array
     {
-        if (! in_array('forwarded', $request->array('owner_filter'), true)) {
-            return [];
-        }
-
         return $feed->forwardedOnlyCounts($events->pluck('id')->map(fn (mixed $id) => (int) $id)->values()->all());
     }
 

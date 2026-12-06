@@ -5,8 +5,10 @@ use App\Enums\AttendanceVisibility;
 use App\Enums\AttendeeSource;
 use App\Events\BadgesUpdated;
 use App\Events\EventActivity;
+use App\Models\ContactTagPreference;
 use App\Models\Event;
 use App\Models\EventAttendee;
+use App\Models\Follow;
 use App\Models\Friendship;
 use App\Models\Organizer;
 use App\Models\User;
@@ -165,4 +167,97 @@ test('the forwarders of an event the viewer may not see stay hidden', function (
 
     $this->actingAs($viewer)->getJson("/events/{$private->id}/forwarders")->assertForbidden();
     $this->actingAs($viewer)->getJson("/events/{$deleted->id}/forwarders")->assertNotFound();
+});
+
+/**
+ * The ids of the events in someone's list, as the page gets them.
+ *
+ * @return array<int, int>
+ */
+function forwardListIds(User $viewer): array
+{
+    return collect(test()->actingAs($viewer)->get('/')->viewData('page')['props']['events'])->pluck('id')->all();
+}
+
+test('a friend’s forward puts a public event in the list by default, with its forwarded line', function () {
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+    $event = Event::factory()->public()->create(['starts_at' => now()->addDay()]);
+    $friend->forwardedEvents()->attach($event->id);
+
+    $this->actingAs($viewer)->get('/')
+        ->assertInertia(fn ($page) => $page
+            ->has('events', 1)
+            ->where('events.0.id', $event->id)
+            ->where('events.0.forwarded_by_count', 1));
+});
+
+test('a private event never travels through a forward, not even an answer friends may see', function (bool $openToAll) {
+    config(['events.public_open_to_all' => $openToAll]);
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+    $private = Event::factory()->create(['starts_at' => now()->addDay()]);
+    EventAttendee::factory()->attending()->visibility(AttendanceVisibility::Everyone)->create(['event_id' => $private->id, 'user_id' => $friend->id]);
+
+    expect(forwardListIds($viewer))->toBe([])
+        ->and($private->fresh()->isVisibleTo($viewer))->toBeFalse();
+    $this->actingAs($viewer)->get("/events/{$private->id}")->assertForbidden();
+})->with(['switch on' => true, 'switch off' => false]);
+
+test('a forwarded event from a muted host stays out of the list, and an answer still wins', function () {
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    $host = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+    ContactTagPreference::factory()->create(['user_id' => $viewer->id, 'contact_user_id' => $host->id, 'tag_id' => null]);
+    $muted = Event::factory()->public()->create(['user_id' => $host->id, 'starts_at' => now()->addDay()]);
+    $answered = Event::factory()->public()->create(['user_id' => $host->id, 'starts_at' => now()->addDays(2)]);
+    EventAttendee::factory()->attending()->create(['event_id' => $answered->id, 'user_id' => $viewer->id, 'source' => AttendeeSource::Follower]);
+    $friend->forwardedEvents()->attach([$muted->id, $answered->id]);
+
+    expect(forwardListIds($viewer))->toBe([$answered->id]);
+});
+
+test('with the switch off, a friend’s forward opens the event, it may be forwarded on, and the next friend sees it', function () {
+    config(['events.public_open_to_all' => false]);
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    $viewersFriend = User::factory()->create();
+    $host = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $friend->id, 'addressee_id' => $host->id]);
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $viewersFriend->id]);
+    $event = Event::factory()->public()->create(['user_id' => $host->id, 'starts_at' => now()->addDay()]);
+
+    // Not yet forwarded: closed to the viewer and their friend.
+    $this->actingAs($viewer)->get("/events/{$event->id}")->assertForbidden();
+    $this->actingAs($viewer)->put("/events/{$event->id}/forward")->assertForbidden();
+
+    // The host's friend forwards it: the viewer may open it and pass it on.
+    $this->actingAs($friend)->put("/events/{$event->id}/forward")->assertRedirect();
+    $this->actingAs($viewer)->get("/events/{$event->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('forward.can', true));
+    expect(forwardListIds($viewer))->toBe([$event->id]);
+    $this->actingAs($viewersFriend)->get("/events/{$event->id}")->assertForbidden();
+
+    $this->actingAs($viewer)->put("/events/{$event->id}/forward")->assertRedirect();
+
+    $this->actingAs($viewersFriend)->get("/events/{$event->id}")->assertOk();
+    expect(forwardListIds($viewersFriend))->toBe([$event->id]);
+});
+
+test('with the switch off, a stranger’s public event nobody forwards to the viewer stays closed', function () {
+    config(['events.public_open_to_all' => false]);
+    $viewer = User::factory()->create();
+    $followed = User::factory()->create();
+    Follow::factory()->create(['follower_id' => $viewer->id, 'followed_id' => $followed->id]);
+    $event = Event::factory()->public()->create(['starts_at' => now()->addDay()]);
+    // A forward by someone who is not the viewer's friend does not count.
+    $followed->forwardedEvents()->attach($event->id);
+
+    $this->actingAs($viewer)->get("/events/{$event->id}")->assertForbidden();
+    expect(forwardListIds($viewer))->toBe([]);
 });

@@ -319,11 +319,37 @@ class Event extends Model
         if ($this->visibility === EventVisibility::Public) {
             // An organizer's public events reach its followers; a person's,
             // their friends and the people following them.
-            return $this->organizer_id !== null
+            $reachesFollowers = $this->organizer_id !== null
                 ? $user->followedOrganizerIds()->contains($this->organizer_id)
                 : $user->isFriendsWith($this->owner) || $user->isFollowing($this->owner);
+
+            if ($reachesFollowers) {
+                return true;
+            }
         }
 
-        return false;
+        return $this->isForwardedByFriendOf($user);
+    }
+
+    /**
+     * Whether one of the person's friends forwards the event, by button or
+     * by an answer friends may see. Only a public or searchable event
+     * travels this way, and then on from friend to friend: whoever sees it
+     * through a forward may forward it again. A private event never does.
+     */
+    public function isForwardedByFriendOf(User $user): bool
+    {
+        if (! in_array($this->visibility, [EventVisibility::Public, EventVisibility::Searchable], true)) {
+            return false;
+        }
+
+        $friendIds = $user->friendIds()->all();
+
+        if ($friendIds === []) {
+            return false;
+        }
+
+        return $this->forwardedBy()->whereIn('users.id', $friendIds)->exists()
+            || $this->attendees()->forwarding()->whereIn('user_id', $friendIds)->exists();
     }
 }

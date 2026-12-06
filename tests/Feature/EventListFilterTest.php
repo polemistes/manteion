@@ -455,7 +455,8 @@ test('friends means hosted by a friend, forwarded means forwarded by one, and bo
     expect(listedEventIds($viewer, 'owner_filter[]=friends'))->toBe([$hosted->id])
         ->and(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$forwarded->id])
         ->and(listedEventIds($viewer, 'owner_filter[]=friends&owner_filter[]=forwarded'))->toBe([$hosted->id, $forwarded->id])
-        ->and(listedEventIds($viewer))->toBe([$hosted->id]);
+        // A friend's forward is a connection: the list holds both by default.
+        ->and(listedEventIds($viewer))->toBe([$hosted->id, $forwarded->id]);
 });
 
 test('people I follow, a group and a single person still mean hosting when forwarded is on too', function () {
@@ -467,11 +468,14 @@ test('people I follow, a group and a single person still mean hosting when forwa
     $friendEvent = Event::factory()->public()->create(['user_id' => $friend->id, 'starts_at' => now()->addDays(2)]);
     $forwarded = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDays(3)]);
     $friend->forwardedEvents()->attach($forwarded->id);
+    Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDays(4)]);
 
     expect(listedEventIds($viewer, 'owner_filter[]=following&owner_filter[]=forwarded'))->toBe([$followedEvent->id, $forwarded->id])
         ->and(listedEventIds($viewer, 'owner_filter[]='.$friend->id.'&owner_filter[]=forwarded'))->toBe([$friendEvent->id, $forwarded->id])
-        // A stranger's id brings in nothing of theirs that is only open to all.
-        ->and(listedEventIds($viewer, 'owner_filter[]='.$stranger->id))->toBe([]);
+        // A stranger's id brings in what of theirs is connected to the
+        // viewer (here through a friend's forward), never what is only open
+        // to all.
+        ->and(listedEventIds($viewer, 'owner_filter[]='.$stranger->id))->toBe([$forwarded->id]);
 });
 
 test('forwarded brings in strangers’ open events a friend answered visibly or forwarded, and feed events a friend forwarded', function () {
@@ -496,8 +500,8 @@ test('someone who answered an event a friend forwarded keeps it when the forward
     $event = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDay()]);
     $this->actingAs($friend)->put("/events/{$event->id}/attendance", ['status' => 'attending', 'attendance_visibility' => 'friends'])->assertRedirect();
 
-    // Found through the friend's forward only, then answered.
-    expect(listedEventIds($viewer))->toBe([])
+    // In the list through the friend's forward only, then answered.
+    expect(listedEventIds($viewer))->toBe([$event->id])
         ->and(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$event->id]);
     $this->actingAs($viewer)->put("/events/{$event->id}/attendance", ['status' => 'interested', 'attendance_visibility' => 'everyone'])->assertRedirect();
 
@@ -513,7 +517,7 @@ test('someone who answered an event a friend forwarded keeps it when the forward
         ->assertInertia(fn ($page) => $page->where('myAttendance.status', 'interested'));
 });
 
-test('forwarded never brings in a private event, a forward by a followed non-friend, or with the switch off a stranger’s public event', function () {
+test('forwarded never brings in a private event or a forward by a followed non-friend, and a friend’s forward holds with the switch off', function () {
     [$viewer, $friend, $stranger] = viewerFriendAndStranger();
     $followed = User::factory()->create();
     Follow::factory()->create(['follower_id' => $viewer->id, 'followed_id' => $followed->id]);
@@ -527,11 +531,15 @@ test('forwarded never brings in a private event, a forward by a followed non-fri
     $public = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDays(3)]);
     $friend->forwardedEvents()->attach($public->id);
 
-    expect(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$public->id]);
+    expect(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$public->id])
+        ->and(listedEventIds($viewer))->toBe([$public->id]);
 
+    // When reaching unconnected people stops being free, a friend's forward
+    // still connects: the stranger's public event stays.
     config(['events.public_open_to_all' => false]);
 
-    expect(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([]);
+    expect(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$public->id])
+        ->and(listedEventIds($viewer))->toBe([$public->id]);
 });
 
 test('every given answer forwards when friends may see it, and a hidden one only with the button', function () {
@@ -600,10 +608,13 @@ test('a card counts the friends forwarding an event only when a forward is what 
             ->where('events.1.id', $alreadyThere->id)
             ->where('events.1.forwarded_by_count', null));
 
+    // The same in the list with no filter on: the forward brought it in.
     $this->actingAs($viewer)->get('/')
         ->assertInertia(fn ($page) => $page
-            ->has('events', 1)
-            ->where('events.0.forwarded_by_count', null));
+            ->has('events', 2)
+            ->where('events.0.id', $broughtIn->id)
+            ->where('events.0.forwarded_by_count', 2)
+            ->where('events.1.forwarded_by_count', null));
 });
 
 test('the mine chips and a text search combine with forwarded', function () {
@@ -619,18 +630,18 @@ test('the mine chips and a text search combine with forwarded', function () {
         ->and(listedEventIds($viewer, 'owner_filter[]=forwarded&mine=hosting'))->toBe([]);
 });
 
-test('the forwarded list costs the same number of queries for three events as for twelve', function () {
+test('the list, the forwarded filter and the calendar cost the same number of queries for three forwarded events as for twelve', function (string $url) {
     [$viewer, $friend, $stranger] = viewerFriendAndStranger();
 
     $addForwarded = function (int $count) use ($friend, $stranger): void {
-        Event::factory()->public()->count($count)->create(['user_id' => $stranger->id])
+        Event::factory()->public()->count($count)->create(['user_id' => $stranger->id, 'starts_at' => now()->addDays(2)])
             ->each(fn (Event $event) => $friend->forwardedEvents()->attach($event->id));
     };
 
-    $queriesFor = function () use ($viewer): int {
+    $queriesFor = function () use ($viewer, $url): int {
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $this->actingAs($viewer)->get('/?owner_filter[]=forwarded')->assertOk();
+        $this->actingAs($viewer)->get($url)->assertOk();
         DB::disableQueryLog();
 
         return count(DB::getQueryLog());
@@ -642,7 +653,7 @@ test('the forwarded list costs the same number of queries for three events as fo
 
     $addForwarded(9);
     expect($queriesFor())->toBe($withThree);
-});
+})->with(['list' => '/', 'forwarded filter' => '/?owner_filter[]=forwarded', 'calendar' => '/events/calendar']);
 
 test('the list can show the most recently added events first instead of the soonest', function () {
     $viewer = User::factory()->create();
