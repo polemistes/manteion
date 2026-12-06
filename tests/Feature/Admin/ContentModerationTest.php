@@ -95,7 +95,7 @@ test('a placeholder-deleted event is excluded from the events index', function (
     $viewer = User::factory()->create();
     $event = Event::factory()->create(['user_id' => $viewer->id, 'is_deleted' => true]);
 
-    $response = $this->actingAs($viewer)->get('/events');
+    $response = $this->actingAs($viewer)->get('/');
 
     $response->assertInertia(fn ($page) => $page->where('events', fn ($events) => ! collect($events)->pluck('id')->contains($event->id)));
 });

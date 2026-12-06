@@ -30,7 +30,7 @@ test('the list includes events the viewer is invited to and public events from p
     Event::factory()->create(['user_id' => $stranger->id, 'name' => 'Unrelated Private Event']);
     Event::factory()->create(['user_id' => $followed->id, 'name' => 'Followed Private Event']);
 
-    $response = $this->actingAs($viewer)->get('/events');
+    $response = $this->actingAs($viewer)->get('/');
 
     $response->assertInertia(fn ($page) => $page
         ->component('events/Index')
@@ -44,7 +44,7 @@ test('the list includes events the viewer owns even without an attendee record',
 
     $event = Event::factory()->create(['user_id' => $owner->id, 'name' => 'My Own Event']);
 
-    $response = $this->actingAs($owner)->get('/events');
+    $response = $this->actingAs($owner)->get('/');
 
     $response->assertInertia(fn ($page) => $page
         ->has('events', 1)
@@ -68,7 +68,7 @@ test('an explicit invitation always shows regardless of the contact tag preferen
     $event->tags()->attach($sportsTag);
     EventAttendee::factory()->create(['event_id' => $event->id, 'user_id' => $viewer->id]);
 
-    $response = $this->actingAs($viewer)->get('/events');
+    $response = $this->actingAs($viewer)->get('/');
 
     $response->assertInertia(fn ($page) => $page->has('events', 1));
 });
@@ -92,7 +92,7 @@ test('a followed users public events are hidden when the viewer muted that tag f
     $sportsEvent = Event::factory()->public()->create(['user_id' => $followed->id, 'name' => 'Sports Night']);
     $sportsEvent->tags()->attach($sportsTag);
 
-    $response = $this->actingAs($viewer)->get('/events');
+    $response = $this->actingAs($viewer)->get('/');
 
     $response->assertInertia(fn ($page) => $page
         ->has('events', 1)
@@ -116,7 +116,7 @@ test('a fully muted followed users public events never show, tagged or not', fun
 
     Event::factory()->public()->create(['user_id' => $followed->id, 'name' => 'Untagged Meetup']);
 
-    $response = $this->actingAs($viewer)->get('/events');
+    $response = $this->actingAs($viewer)->get('/');
 
     $response->assertInertia(fn ($page) => $page->has('events', 0));
 });
@@ -134,16 +134,16 @@ test('the owner filter narrows the list to friends, followed contacts, or a spec
 
     $followedEvent = Event::factory()->public()->create(['user_id' => $followed->id]);
 
-    $this->actingAs($viewer)->get('/events?owner_filter[]=friends')
+    $this->actingAs($viewer)->get('/?owner_filter[]=friends')
         ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $friendEvent->id));
 
-    $this->actingAs($viewer)->get('/events?owner_filter[]=following')
+    $this->actingAs($viewer)->get('/?owner_filter[]=following')
         ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $followedEvent->id));
 
-    $this->actingAs($viewer)->get('/events?owner_filter[]=friends&owner_filter[]=following')
+    $this->actingAs($viewer)->get('/?owner_filter[]=friends&owner_filter[]=following')
         ->assertInertia(fn ($page) => $page->has('events', 2));
 
-    $this->actingAs($viewer)->get('/events?owner_filter[]='.$friend->id)
+    $this->actingAs($viewer)->get('/?owner_filter[]='.$friend->id)
         ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $friendEvent->id));
 });
 
@@ -162,15 +162,15 @@ test('the organizers token narrows to events of organizers the viewer follows, a
     $otherEvent = Event::factory()->create(['user_id' => $spokesperson->id, 'organizer_id' => $otherOrganizer->id, 'starts_at' => now()->addDays(3)]);
     EventAttendee::factory()->create(['event_id' => $otherEvent->id, 'user_id' => $viewer->id]);
 
-    $this->actingAs($viewer)->get('/events?owner_filter[]=organizers')
+    $this->actingAs($viewer)->get('/?owner_filter[]=organizers')
         ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $organizerEvent->id));
 
-    $this->actingAs($viewer)->get('/events?owner_filter[]=organizers&owner_filter[]=friends')
+    $this->actingAs($viewer)->get('/?owner_filter[]=organizers&owner_filter[]=friends')
         ->assertInertia(fn ($page) => $page->has('events', 2)
             ->where('events.0.id', $organizerEvent->id)
             ->where('events.1.id', $friendEvent->id));
 
-    $this->actingAs($viewer)->get('/events?owner_filter[]=friends')
+    $this->actingAs($viewer)->get('/?owner_filter[]=friends')
         ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $friendEvent->id));
 });
 
@@ -188,7 +188,7 @@ test('the followed token narrows to events hosted by people or organizers the vi
     $followedEvent = Event::factory()->public()->create(['user_id' => $followed->id, 'starts_at' => now()->addDays(2)]);
     Event::factory()->public()->create(['user_id' => $friend->id, 'starts_at' => now()->addDays(3)]);
 
-    $this->actingAs($viewer)->get('/events?owner_filter[]=followed')
+    $this->actingAs($viewer)->get('/?owner_filter[]=followed')
         ->assertInertia(fn ($page) => $page->has('events', 2)
             ->where('events.0.id', $organizerEvent->id)
             ->where('events.1.id', $followedEvent->id)
@@ -200,7 +200,7 @@ test('an owner filter of only unknown values shows nothing, as before', function
     $viewer = User::factory()->create();
     Event::factory()->create(['user_id' => $viewer->id]);
 
-    $this->actingAs($viewer)->get('/events?owner_filter[]=nonsense')
+    $this->actingAs($viewer)->get('/?owner_filter[]=nonsense')
         ->assertInertia(fn ($page) => $page->has('events', 0));
 });
 
@@ -216,7 +216,7 @@ test('the list reports the cover image and attendance counts for each event', fu
 
     $eventWithoutImage = Event::factory()->create(['user_id' => $owner->id, 'name' => 'No Photo Yet', 'starts_at' => now()->addDays(2)]);
 
-    $response = $this->actingAs($owner)->get('/events');
+    $response = $this->actingAs($owner)->get('/');
 
     $response->assertInertia(fn ($page) => $page
         ->has('events', 2)
@@ -238,7 +238,7 @@ test('near_lat and near_lng sort events nearest-first and push events without co
     $noLocation = Event::factory()->create(['user_id' => $owner->id, 'name' => 'No Location Event', 'latitude' => null, 'longitude' => null, 'starts_at' => now()->addDays(3)]);
 
     // Trondheim as the viewer's reference point — closer to Oslo than Bergen.
-    $response = $this->actingAs($owner)->get('/events?near_lat=63.4305&near_lng=10.3951');
+    $response = $this->actingAs($owner)->get('/?near_lat=63.4305&near_lng=10.3951');
 
     $response->assertInertia(fn ($page) => $page
         ->has('events', 3)
@@ -260,7 +260,7 @@ test('within_km keeps events inside the radius of the near point and drops those
     Event::factory()->create(['user_id' => $owner->id, 'latitude' => 60.3913, 'longitude' => 5.3221, 'starts_at' => now()->addDays(4)]);
     $nowhere = Event::factory()->create(['user_id' => $owner->id, 'latitude' => null, 'longitude' => null, 'starts_at' => now()->addDays(5)]);
 
-    $ids = fn (string $query) => collect($this->actingAs($owner)->get('/events?near_lat=59.9139&near_lng=10.7522'.$query)
+    $ids = fn (string $query) => collect($this->actingAs($owner)->get('/?near_lat=59.9139&near_lng=10.7522'.$query)
         ->viewData('page')['props']['events'])->pluck('id')->all();
 
     expect($ids('&within_km=5'))->toBe([$centre->id])
@@ -269,7 +269,7 @@ test('within_km keeps events inside the radius of the near point and drops those
         ->and($ids(''))->toHaveCount(5)
         ->and($ids(''))->toContain($nowhere->id);
 
-    $this->actingAs($owner)->get('/events?near_lat=59.9139&near_lng=10.7522&within_km=25')
+    $this->actingAs($owner)->get('/?near_lat=59.9139&near_lng=10.7522&within_km=25')
         ->assertInertia(fn ($page) => $page->where('filters.within_km', 25));
 });
 
@@ -278,10 +278,10 @@ test('within_km is ignored without a near point, and for a radius the filter doe
     Event::factory()->create(['user_id' => $owner->id, 'latitude' => 60.3913, 'longitude' => 5.3221, 'starts_at' => now()->addDay()]);
     Event::factory()->create(['user_id' => $owner->id, 'latitude' => null, 'longitude' => null, 'starts_at' => now()->addDays(2)]);
 
-    $this->actingAs($owner)->get('/events?within_km=5')
+    $this->actingAs($owner)->get('/?within_km=5')
         ->assertInertia(fn ($page) => $page->has('events', 2)->where('filters.within_km', null));
 
-    $this->actingAs($owner)->get('/events?near_lat=59.9139&near_lng=10.7522&within_km=7')
+    $this->actingAs($owner)->get('/?near_lat=59.9139&near_lng=10.7522&within_km=7')
         ->assertInertia(fn ($page) => $page->has('events', 2)->where('filters.within_km', null));
 });
 
@@ -292,7 +292,7 @@ test('by default only events starting today or later are shown', function () {
     $todayEvent = Event::factory()->create(['user_id' => $owner->id, 'name' => 'Today Event', 'starts_at' => now()]);
     $futureEvent = Event::factory()->create(['user_id' => $owner->id, 'name' => 'Future Event', 'starts_at' => now()->addWeek()]);
 
-    $response = $this->actingAs($owner)->get('/events');
+    $response = $this->actingAs($owner)->get('/');
 
     $response->assertInertia(fn ($page) => $page
         ->has('events', 2)
@@ -308,7 +308,7 @@ test('the list keeps an event that is still running', function () {
     $running = Event::factory()->create(['user_id' => $owner->id, 'name' => 'Cabin Weekend', 'starts_at' => now()->subDay(), 'ends_at' => now()->addDay()]);
     Event::factory()->create(['user_id' => $owner->id, 'name' => 'Over', 'starts_at' => now()->subDays(2), 'ends_at' => now()->subDays(2)->addHours(3)]);
 
-    $this->actingAs($owner)->get('/events')
+    $this->actingAs($owner)->get('/')
         ->assertInertia(fn ($page) => $page
             ->has('events', 1)
             ->where('events.0.id', $running->id));
@@ -323,10 +323,10 @@ test('date filters count days in the display time zone', function () {
     // 00:30 on Sunday 20 September in Oslo, still the 19th in UTC.
     $sunday = Event::factory()->create(['user_id' => $owner->id, 'starts_at' => '2026-09-19 22:30:00']);
 
-    $this->actingAs($owner)->get('/events?start_date=2026-09-19&end_date=2026-09-19')
+    $this->actingAs($owner)->get('/?start_date=2026-09-19&end_date=2026-09-19')
         ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $saturday->id));
 
-    $this->actingAs($owner)->get('/events?start_date=2026-09-20&end_date=2026-09-20')
+    $this->actingAs($owner)->get('/?start_date=2026-09-20&end_date=2026-09-20')
         ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $sunday->id));
 });
 
@@ -336,7 +336,7 @@ test('an explicit empty start_date removes the default today lower bound', funct
     $pastEvent = Event::factory()->create(['user_id' => $owner->id, 'name' => 'Yesterday Event', 'starts_at' => now()->subDay()]);
     Event::factory()->create(['user_id' => $owner->id, 'name' => 'Future Event', 'starts_at' => now()->addWeek()]);
 
-    $response = $this->actingAs($owner)->get('/events?start_date=');
+    $response = $this->actingAs($owner)->get('/?start_date=');
 
     $response->assertInertia(fn ($page) => $page
         ->has('events', 2)
@@ -353,7 +353,7 @@ test('start_date and end_date narrow the list to a date range', function () {
     $start = now()->addDays(3)->toDateString();
     $end = now()->addDays(7)->toDateString();
 
-    $response = $this->actingAs($owner)->get("/events?start_date={$start}&end_date={$end}");
+    $response = $this->actingAs($owner)->get("/?start_date={$start}&end_date={$end}");
 
     $response->assertInertia(fn ($page) => $page
         ->has('events', 1)
@@ -364,7 +364,7 @@ test('an out-of-range near_lat or near_lng is ignored rather than erroring', fun
     $owner = User::factory()->create();
     Event::factory()->create(['user_id' => $owner->id, 'name' => 'Some Event']);
 
-    $response = $this->actingAs($owner)->get('/events?near_lat=999&near_lng=10');
+    $response = $this->actingAs($owner)->get('/?near_lat=999&near_lng=10');
 
     $response->assertOk()->assertInertia(fn ($page) => $page
         ->has('events', 1)
@@ -378,7 +378,7 @@ test('the list is paginated thirty events a page, ordered by start time', functi
         Event::factory()->create(['user_id' => $owner->id, 'name' => "Day {$day}", 'starts_at' => now()->addDays($day)]);
     }
 
-    $this->actingAs($owner)->get('/events')
+    $this->actingAs($owner)->get('/')
         ->assertInertia(fn ($page) => $page
             ->has('events', 30)
             ->where('events.0.name', 'Day 1')
@@ -388,7 +388,7 @@ test('the list is paginated thirty events a page, ordered by start time', functi
             ->where('pagination.previous_url', null)
             ->where('pagination.next_url', fn ($url) => str_contains($url, 'page=2')));
 
-    $this->actingAs($owner)->get('/events?page=2')
+    $this->actingAs($owner)->get('/?page=2')
         ->assertInertia(fn ($page) => $page
             ->has('events', 1)
             ->where('events.0.name', 'Day 31')
@@ -404,7 +404,7 @@ test('filters and the page number travel together in the pager links', function 
         $event->tags()->attach($music);
     }
 
-    $this->actingAs($owner)->get('/events?tags[]=music')
+    $this->actingAs($owner)->get('/?tags[]=music')
         ->assertInertia(fn ($page) => $page
             ->has('events', 30)
             ->where('pagination.next_url', fn ($url) => str_contains($url, 'tags%5B0%5D=music') && str_contains($url, 'page=2')));
@@ -414,7 +414,7 @@ test('a malformed date filter is ignored rather than erroring', function () {
     $owner = User::factory()->create();
     Event::factory()->create(['user_id' => $owner->id, 'starts_at' => now()->addDay()]);
 
-    $this->actingAs($owner)->get('/events?start_date=not-a-date&end_date=2026-13-99x')
+    $this->actingAs($owner)->get('/?start_date=not-a-date&end_date=2026-13-99x')
         ->assertOk()
         ->assertInertia(fn ($page) => $page->has('events', 1)->where('filters.end_date', ''));
 });
@@ -426,7 +426,7 @@ test('a malformed date filter is ignored rather than erroring', function () {
  */
 function listedEventIds(User $viewer, string $query = ''): array
 {
-    return collect(test()->actingAs($viewer)->get('/events'.($query === '' ? '' : '?'.$query))->viewData('page')['props']['events'])
+    return collect(test()->actingAs($viewer)->get('/'.($query === '' ? '' : '?'.$query))->viewData('page')['props']['events'])
         ->pluck('id')->all();
 }
 
@@ -592,7 +592,7 @@ test('a card counts the friends forwarding an event only when a forward is what 
     $alreadyThere = Event::factory()->public()->create(['user_id' => $friend->id, 'starts_at' => now()->addDays(2)]);
     $secondFriend->forwardedEvents()->attach($alreadyThere->id);
 
-    $this->actingAs($viewer)->get('/events?owner_filter[]=forwarded&owner_filter[]=friends')
+    $this->actingAs($viewer)->get('/?owner_filter[]=forwarded&owner_filter[]=friends')
         ->assertInertia(fn ($page) => $page
             ->has('events', 2)
             ->where('events.0.id', $broughtIn->id)
@@ -600,7 +600,7 @@ test('a card counts the friends forwarding an event only when a forward is what 
             ->where('events.1.id', $alreadyThere->id)
             ->where('events.1.forwarded_by_count', null));
 
-    $this->actingAs($viewer)->get('/events')
+    $this->actingAs($viewer)->get('/')
         ->assertInertia(fn ($page) => $page
             ->has('events', 1)
             ->where('events.0.forwarded_by_count', null));
@@ -630,7 +630,7 @@ test('the forwarded list costs the same number of queries for three events as fo
     $queriesFor = function () use ($viewer): int {
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $this->actingAs($viewer)->get('/events?owner_filter[]=forwarded')->assertOk();
+        $this->actingAs($viewer)->get('/?owner_filter[]=forwarded')->assertOk();
         DB::disableQueryLog();
 
         return count(DB::getQueryLog());
@@ -650,16 +650,16 @@ test('the list can show the most recently added events first instead of the soon
     $addedLast = Event::factory()->create(['user_id' => $viewer->id, 'starts_at' => now()->addDays(9), 'created_at' => now()->subDay()]);
     $addedBetween = Event::factory()->create(['user_id' => $viewer->id, 'starts_at' => now()->addDays(5), 'created_at' => now()->subDays(2)]);
 
-    $this->actingAs($viewer)->get('/events')
+    $this->actingAs($viewer)->get('/')
         ->assertInertia(fn ($page) => $page
             ->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$addedFirst->id, $addedBetween->id, $addedLast->id])
             ->where('filters.sort', null));
 
-    $this->actingAs($viewer)->get('/events?sort=added')
+    $this->actingAs($viewer)->get('/?sort=added')
         ->assertInertia(fn ($page) => $page
             ->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$addedLast->id, $addedBetween->id, $addedFirst->id])
             ->where('filters.sort', 'added'));
 
-    $this->actingAs($viewer)->get('/events?sort=nonsense')
+    $this->actingAs($viewer)->get('/?sort=nonsense')
         ->assertInertia(fn ($page) => $page->where('filters.sort', null));
 });

@@ -124,7 +124,7 @@ test('deleting an event tells the open event pages it is gone', function () {
     EventAttendee::factory()->create(['event_id' => $event->id]);
     Events::fake([EventActivity::class]);
 
-    $this->actingAs($host)->delete("/events/{$event->id}")->assertRedirect('/events');
+    $this->actingAs($host)->delete("/events/{$event->id}")->assertRedirect('/');
 
     $this->assertModelMissing($event);
     assertEventActivity($event, 'deleted');

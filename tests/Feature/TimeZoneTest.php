@@ -30,14 +30,14 @@ function eventFormFields(array $overrides = []): array
 test('the device reports its time zone, and pages are written in it', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn (Assert $page) => $page->where('timezone', 'Europe/Oslo'));
 
     $this->actingAs($user)->putJson('/time-zone', ['timezone' => 'America/New_York'])->assertNoContent();
 
     expect($user->refresh()->timezone)->toBe('America/New_York');
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn (Assert $page) => $page->where('timezone', 'America/New_York'));
 });
 
@@ -154,9 +154,9 @@ test('today is the viewer\'s own day', function () {
         Event::factory()->create(['user_id' => $host->id, 'name' => 'Morning swim', 'starts_at' => '2026-06-01 12:00:00']);
     }
 
-    $this->actingAs($inOslo)->get('/events')
+    $this->actingAs($inOslo)->get('/')
         ->assertInertia(fn (Assert $page) => $page->has('events', 0));
-    $this->actingAs($inLosAngeles)->get('/events')
+    $this->actingAs($inLosAngeles)->get('/')
         ->assertInertia(fn (Assert $page) => $page->has('events', 1)->where('events.0.name', 'Morning swim'));
 });
 
@@ -232,7 +232,7 @@ test('an event with no local time shows none, and keeps its host\'s days', funct
         ->assertInertia(fn (Assert $page) => $page
             ->where('event.local_timezone', null)
             ->where('event.timezone', 'Asia/Tokyo'));
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn (Assert $page) => $page->where('events.0.local_timezone', null));
     $this->actingAs($user)->get("/events/{$event->id}/edit")
         ->assertInertia(fn (Assert $page) => $page->where('event.timezone_mode', 'none'));

@@ -12,7 +12,7 @@ test('a user can log in with correct credentials', function () {
     ]);
 
     $this->assertAuthenticatedAs($user);
-    $response->assertRedirect('/events');
+    $response->assertRedirect('/');
 });
 
 test('logging in with remember me issues a long-lived remember cookie', function () {

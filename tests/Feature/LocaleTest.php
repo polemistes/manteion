@@ -16,7 +16,7 @@ test('an authenticated user switching locale persists it to their account', func
 
     expect($user->fresh()->locale)->toBe('nb');
 
-    $this->get('/events')
+    $this->get('/')
         ->assertInertia(fn ($page) => $page->where('locale', 'nb'));
 });
 

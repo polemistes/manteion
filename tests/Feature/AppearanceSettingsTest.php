@@ -15,7 +15,7 @@ test('a user can choose light or dark mode, and the choice is shared with every 
 
     expect($user->fresh()->theme_mode)->toBe(ThemeMode::Dark);
 
-    $this->actingAs($user->fresh())->get('/events')
+    $this->actingAs($user->fresh())->get('/')
         ->assertInertia(fn ($page) => $page
             ->where('theme.mode', 'dark')
             ->where('theme.style', 'classic'))
@@ -34,7 +34,7 @@ test('a user can choose another look, and keep it while changing the mode', func
 
     expect($user->fresh()->theme_style)->toBe($style);
 
-    $this->actingAs($user->fresh())->get('/events')
+    $this->actingAs($user->fresh())->get('/')
         ->assertInertia(fn ($page) => $page
             ->where('theme.mode', 'light')
             ->where('theme.style', $style->value))

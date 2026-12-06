@@ -112,7 +112,7 @@ test('event cards carry the pending invitation and the faces the viewer may see'
     EventAttendee::factory()->attending()->visibility(AttendanceVisibility::Friends)->create(['event_id' => $event->id, 'user_id' => $friend->id]);
     EventAttendee::factory()->attending()->visibility(AttendanceVisibility::None)->create(['event_id' => $event->id, 'user_id' => $hidden->id]);
 
-    $this->actingAs($viewer)->get('/events')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs($viewer)->get('/')->assertInertia(fn (Assert $page) => $page
         ->where('events.0.invitation.by.name', 'Bjørn Haugen')
         ->where('events.0.going', fn ($going) => collect($going)->pluck('name')->all() === ['Camilla Iversen', 'Erik Solberg'])
         ->where('events.0.is_host', false));
@@ -130,7 +130,7 @@ test('the feed lists pending invitations and this month\'s event days', function
 
     $hosting = Event::factory()->create(['user_id' => $viewer->id, 'name' => 'Board Game Night', 'starts_at' => now()->addHours(5)]);
 
-    $this->actingAs($viewer)->get('/events')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs($viewer)->get('/')->assertInertia(fn (Assert $page) => $page
         ->has('invitations', 1)
         ->where('invitations.0.name', 'Cabin Weekend')
         ->missing('comingUp')
@@ -148,7 +148,7 @@ test('the mini month marks every day an event runs, within the month', function 
     Event::factory()->create(['user_id' => $viewer->id, 'starts_at' => '2026-09-30 08:00:00', 'ends_at' => '2026-10-02 12:00:00']);
     Event::factory()->create(['user_id' => $viewer->id, 'starts_at' => '2026-10-05 08:00:00']);
 
-    $this->actingAs($viewer)->get('/events')->assertInertia(fn (Assert $page) => $page
+    $this->actingAs($viewer)->get('/')->assertInertia(fn (Assert $page) => $page
         ->where('calendarDays.month', '2026-09')
         ->where('calendarDays.days', ['2026-09-25', '2026-09-26', '2026-09-27', '2026-09-30']));
 });
@@ -246,7 +246,7 @@ test('the feed narrows to invitations, events the viewer is going to, or ones th
     EventAttendee::factory()->attending()->create(['event_id' => $going->id, 'user_id' => $viewer->id]);
     Event::factory()->create(['user_id' => $viewer->id, 'name' => 'Hosting', 'starts_at' => now()->addDays(3)]);
 
-    $names = fn (string $mine) => collect($this->actingAs($viewer)->get("/events?mine={$mine}")->inertiaProps('events'))->pluck('name')->all();
+    $names = fn (string $mine) => collect($this->actingAs($viewer)->get("/?mine={$mine}")->inertiaProps('events'))->pluck('name')->all();
 
     expect($names('invited'))->toBe(['Invited'])
         ->and($names('going'))->toBe(['Going'])
@@ -259,7 +259,7 @@ test('the feed searches the viewer\'s own events by name and place', function ()
     Event::factory()->create(['user_id' => $viewer->id, 'name' => 'Cabin Weekend', 'place' => 'Kvitfjell', 'starts_at' => now()->addDay()]);
     Event::factory()->create(['user_id' => $viewer->id, 'name' => 'Book Club', 'place' => 'Majorstuen', 'starts_at' => now()->addDays(2)]);
 
-    $names = fn (string $q) => collect($this->actingAs($viewer)->get('/events?q='.urlencode($q))->inertiaProps('events'))->pluck('name')->all();
+    $names = fn (string $q) => collect($this->actingAs($viewer)->get('/?q='.urlencode($q))->inertiaProps('events'))->pluck('name')->all();
 
     expect($names('cabin'))->toBe(['Cabin Weekend'])
         ->and($names('majorstuen'))->toBe(['Book Club']);

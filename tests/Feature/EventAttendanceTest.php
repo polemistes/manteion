@@ -106,7 +106,7 @@ test('the host is not going until they say so, and then answers like anyone else
     // Nobody is listed, and the host has no answer of their own.
     $this->actingAs($host)->get("/events/{$event->id}")
         ->assertInertia(fn ($page) => $page->where('attendees', [])->where('myAttendance', null));
-    $this->actingAs($host)->get('/events')
+    $this->actingAs($host)->get('/')
         ->assertInertia(fn ($page) => $page
             ->where('events.0.attending_count', 0)
             ->where('events.0.my_status', null)
@@ -122,7 +122,7 @@ test('the host is not going until they say so, and then answers like anyone else
         ->assertInertia(fn ($page) => $page
             ->where('attendees.0.user.id', $host->id)
             ->where('attendees.0.status', AttendanceStatus::Attending->value));
-    $this->actingAs($host)->get('/events')
+    $this->actingAs($host)->get('/')
         ->assertInertia(fn ($page) => $page
             ->where('events.0.attending_count', 1)
             ->where('events.0.my_status', AttendanceStatus::Attending->value));
@@ -194,7 +194,7 @@ test('someone whose answer was all that showed them the event is sent to the lis
 
     $this->actingAs($guest)->from("/events/{$event->id}")
         ->put("/events/{$event->id}/attendance", ['status' => 'no_response', 'attendance_visibility' => 'everyone'])
-        ->assertRedirect('/events');
+        ->assertRedirect('/');
 
     $this->assertDatabaseCount('event_attendees', 0);
     $this->actingAs($guest)->get("/events/{$event->id}")->assertForbidden();

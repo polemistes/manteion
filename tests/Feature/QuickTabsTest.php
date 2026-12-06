@@ -18,7 +18,7 @@ use Inertia\Testing\AssertableInertia as Assert;
  */
 
 dataset('tab pages', [
-    'events' => ['/events', 'events/Index'],
+    'events' => ['/', 'events/Index'],
     'leaflets' => ['/leaflets', 'leaflets/Index'],
     'messages' => ['/messages', 'messages/Index'],
     'contacts' => ['/contacts', 'contacts/Index'],

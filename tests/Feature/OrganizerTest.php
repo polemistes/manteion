@@ -158,9 +158,9 @@ test('an organizers public event reaches its followers, not the followers of the
     $this->actingAs($personFollower)->get("/events/{$event->id}")->assertForbidden();
     $this->actingAs($stranger)->get("/events/{$event->id}")->assertForbidden();
 
-    $this->actingAs($organizerFollower)->get('/events')
+    $this->actingAs($organizerFollower)->get('/')
         ->assertInertia(fn (Assert $page) => $page->where('events.0.id', $event->id)->where('events.0.organizer.name', $organizer->name)->where('events.0.is_host', false));
-    $this->actingAs($personFollower)->get('/events')
+    $this->actingAs($personFollower)->get('/')
         ->assertInertia(fn (Assert $page) => $page->has('events', 0));
     // The person's profile lists it too, as hosted for the organizer they
     // speak for (owner's decision 2026-12-03).

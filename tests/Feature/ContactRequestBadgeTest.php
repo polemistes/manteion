@@ -9,7 +9,7 @@ test('the pending contact requests count includes incoming friend and follow req
     $friendRequester = User::factory()->create();
     $follower = User::factory()->create();
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn ($page) => $page->where('badges.requests', 0));
 
     Friendship::factory()->create([
@@ -21,7 +21,7 @@ test('the pending contact requests count includes incoming friend and follow req
         'followed_id' => $user->id,
     ]);
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn ($page) => $page->where('badges.requests', 2));
 });
 
@@ -39,6 +39,6 @@ test('outgoing requests do not count toward the pending contact requests badge',
         'followed_id' => $followTarget->id,
     ]);
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn ($page) => $page->where('badges.requests', 0));
 });

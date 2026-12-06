@@ -20,7 +20,7 @@ test('every page links the web app manifest and the home screen metadata', funct
 test('the browser colour follows the system, or the mode the user picked, in the look they picked', function (ThemeMode $mode, ThemeStyle $style, string $light, string $dark) {
     $user = User::factory()->create(['theme_mode' => $mode, 'theme_style' => $style]);
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertSuccessful()
         ->assertSee('<meta name="theme-color" media="(prefers-color-scheme: light)" content="'.$light.'">', false)
         ->assertSee('<meta name="theme-color" media="(prefers-color-scheme: dark)" content="'.$dark.'">', false);

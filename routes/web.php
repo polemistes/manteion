@@ -49,13 +49,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', function (Request $request) {
-    if ($request->user()) {
-        return redirect()->route('events.index');
-    }
-
-    return Inertia::render('Welcome');
-})->name('home');
+// The front address: the events list for a signed-in person, with no
+// redirect (the Android app opens it on every start), and the welcome page
+// for a guest. EventController::index decides which.
+Route::get('/', [EventController::class, 'index'])->name('events.index');
 
 Route::put('/locale', [LocaleController::class, 'update'])->name('locale.update');
 
@@ -110,7 +107,9 @@ Route::middleware('auth')->group(function () {
     Route::put('/time-zone', [TimeZoneController::class, 'update'])->name('time-zone.update');
     Route::get('/time-zone/lookup', [TimeZoneController::class, 'lookup'])->middleware('throttle:120,1')->name('time-zone.lookup');
 
-    Route::get('/events', [EventController::class, 'index'])->name('events.index');
+    // The list moved to the front address; old links and bookmarks still
+    // land there, with their filters.
+    Route::get('/events', fn (Request $request) => redirect()->route('events.index', $request->query()))->name('events.moved');
     Route::get('/events/search', [EventController::class, 'search'])->name('events.search');
     Route::get('/events/calendar', [EventController::class, 'calendar'])->name('events.calendar');
     Route::get('/events/create', [EventController::class, 'create'])->name('events.create');

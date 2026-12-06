@@ -44,7 +44,7 @@ test('with the switch on, a strangers public event still stays out of the list',
     Event::factory()->public()->create(['starts_at' => now()->addDays(2)]);
     Event::factory()->searchable()->create(['starts_at' => now()->addDays(2)]);
 
-    $this->actingAs($stranger)->get('/events')
+    $this->actingAs($stranger)->get('/')
         ->assertInertia(fn ($page) => $page->has('events', 0));
 });
 
@@ -76,6 +76,6 @@ test('with the switch off, a public event is for friends and followers only, and
 test('the pages are told whether public events are open to everyone', function (bool $openToAll) {
     config(['events.public_open_to_all' => $openToAll]);
 
-    $this->actingAs(User::factory()->create())->get('/events')
+    $this->actingAs(User::factory()->create())->get('/')
         ->assertInertia(fn ($page) => $page->where('publicEventsOpenToAll', $openToAll));
 })->with([true, false]);

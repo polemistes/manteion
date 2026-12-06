@@ -150,7 +150,7 @@ test('every page shares the badges, but a partial reload that does not ask for t
     $user = User::factory()->create();
     Follow::factory()->pending()->create(['follower_id' => User::factory()->create()->id, 'followed_id' => $user->id]);
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn ($page) => $page
             ->where('badges', ['messages' => 0, 'activity' => 0, 'requests' => 1])
             ->reloadOnly('events', fn ($reload) => $reload->missing('badges')));

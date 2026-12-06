@@ -9,7 +9,7 @@ test('an administrator can start and see the app as the impersonated user', func
     $admin = User::factory()->create(['role' => UserRole::Administrator]);
     $member = User::factory()->create(['role' => UserRole::Member]);
 
-    $this->actingAs($admin)->post("/admin/users/{$member->id}/impersonate")->assertRedirect('/events');
+    $this->actingAs($admin)->post("/admin/users/{$member->id}/impersonate")->assertRedirect('/');
 
     $this->assertAuthenticatedAs($member);
     expect(session('impersonator_id'))->toBe($admin->id);

@@ -13,7 +13,7 @@ test('a user can register with a name, username, email and password', function (
     ]);
 
     $this->assertAuthenticated();
-    $response->assertRedirect('/events');
+    $response->assertRedirect('/');
 
     $user = User::query()->where('email', 'ada@example.com')->firstOrFail();
     expect($user->username)->toBe('ada');

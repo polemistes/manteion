@@ -155,7 +155,7 @@ test('an event that ends at midnight is over before the next day starts', functi
     $this->actingAs($user)->get('/events/calendar?view=day&date=2026-09-11')
         ->assertInertia(fn ($page) => $page->has('events', 0));
 
-    $this->actingAs($user)->get('/events?start_date=2026-09-11')
+    $this->actingAs($user)->get('/?start_date=2026-09-11')
         ->assertInertia(fn ($page) => $page->has('events', 0)
             ->where('calendarDays.days', ['2026-09-10']));
 });

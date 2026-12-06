@@ -24,9 +24,12 @@ export interface NavItem {
     active: boolean;
 }
 
-/** Path prefixes that belong to each section of the app. */
+/**
+ * Path prefixes that belong to each section of the app. The events list
+ * lives at the front address, "/", which only ever matches itself.
+ */
 const sections: Record<NavKey, string[]> = {
-    events: ['/events'],
+    events: ['/', '/events'],
     leaflets: ['/leaflets'],
     messages: ['/messages'],
     people: ['/contacts', '/users'],
@@ -38,7 +41,9 @@ function inSection(url: string, key: NavKey): boolean {
     const path = url.split('?')[0];
 
     return sections[key].some(
-        (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+        (prefix) =>
+            path === prefix ||
+            (prefix !== '/' && path.startsWith(`${prefix}/`)),
     );
 }
 

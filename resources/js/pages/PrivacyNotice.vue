@@ -6,7 +6,9 @@ import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import TestTag from '@/components/shell/TestTag.vue';
 import Mark from '@/components/ui/Mark.vue';
 import { useDates } from '@/lib/dates';
-import { home } from '@/routes';
+// The front address: the welcome page for a guest, the events list once
+// signed in.
+import { index as home } from '@/routes/events';
 
 /**
  * The privacy notice, open to everyone. The texts are in

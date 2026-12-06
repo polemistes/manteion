@@ -56,9 +56,18 @@ class EventController extends Controller
 
     public const CALENDAR_MAX_EVENTS = 500;
 
+    /**
+     * The front address (/): the events list for a signed-in person, the
+     * welcome page for a guest.
+     */
     public function index(Request $request): Response
     {
         $user = $request->user();
+
+        if ($user === null) {
+            return Inertia::render('Welcome');
+        }
+
         $feed = new EventFeedQuery($user);
         $nearPoint = $this->nearPointFrom($request);
         $followedIds = $this->followedIds($user);

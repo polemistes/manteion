@@ -6,7 +6,10 @@ import AlphaNotice from '@/components/shell/AlphaNotice.vue';
 import TestTag from '@/components/shell/TestTag.vue';
 import Mark from '@/components/ui/Mark.vue';
 import Toaster from '@/components/ui/Toaster.vue';
-import { home, privacyNotice } from '@/routes';
+import { privacyNotice } from '@/routes';
+// The front address: the welcome page for a guest, the events list once
+// signed in.
+import { index as home } from '@/routes/events';
 
 /** Sign-in, registration and password pages: one calm card on paper. */
 const { t } = useI18n();

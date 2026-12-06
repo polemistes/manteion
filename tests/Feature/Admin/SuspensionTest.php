@@ -37,11 +37,11 @@ test('a suspended user cannot log in', function () {
 test('a suspended user is logged out mid session on their next request', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)->get('/events')->assertSuccessful();
+    $this->actingAs($user)->get('/')->assertSuccessful();
 
     $user->update(['suspended_at' => now()]);
 
-    $this->get('/events')->assertRedirect('/login');
+    $this->get('/')->assertRedirect('/login');
     $this->assertGuest();
 });
 

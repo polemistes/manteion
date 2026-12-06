@@ -7,7 +7,9 @@ import FlaticonCredit from '@/components/shell/FlaticonCredit.vue';
 import Button from '@/components/ui/Button.vue';
 import GuestLayout from '@/layouts/GuestLayout.vue';
 import { latestAndroidRelease } from '@/native/release';
-import { home } from '@/routes';
+// The front address: the welcome page for a guest, the events list once
+// signed in.
+import { index as home } from '@/routes/events';
 
 /**
  * The Android app: what it does better than the site on the home screen,

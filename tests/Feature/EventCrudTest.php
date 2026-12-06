@@ -126,7 +126,7 @@ test('an event list and the edit form carry the country code', function () {
         'starts_at' => now()->addDay(),
     ]);
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn ($page) => $page->where('events.0.country_code', 'NO'));
 
     $this->actingAs($user)->get("/events/{$event->id}/edit")
@@ -201,7 +201,7 @@ test('only the owner can update or delete an event', function () {
 
     $this->actingAs($stranger)->delete("/events/{$event->id}")->assertForbidden();
 
-    $this->actingAs($owner)->delete("/events/{$event->id}")->assertRedirect('/events');
+    $this->actingAs($owner)->delete("/events/{$event->id}")->assertRedirect('/');
     $this->assertModelMissing($event);
 });
 

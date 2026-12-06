@@ -18,12 +18,12 @@ test('the unread messages count reflects messages from other participants only',
     ConversationParticipant::factory()->create(['conversation_id' => $conversation->id, 'user_id' => $user->id]);
     ConversationParticipant::factory()->create(['conversation_id' => $conversation->id, 'user_id' => $other->id]);
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn ($page) => $page->where('badges.messages', 0));
 
     Message::factory()->create(['conversation_id' => $conversation->id, 'user_id' => $other->id]);
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn ($page) => $page->where('badges.messages', 1));
 });
 
@@ -37,7 +37,7 @@ test('viewing a conversation marks it as read', function () {
 
     $this->actingAs($user)->get("/messages/{$conversation->id}")->assertOk();
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn ($page) => $page->where('badges.messages', 0));
 });
 
@@ -49,7 +49,7 @@ test('a users own message does not count as unread for themselves', function () 
     ConversationParticipant::factory()->create(['conversation_id' => $conversation->id, 'user_id' => $other->id]);
     Message::factory()->create(['conversation_id' => $conversation->id, 'user_id' => $user->id]);
 
-    $this->actingAs($user)->get('/events')
+    $this->actingAs($user)->get('/')
         ->assertInertia(fn ($page) => $page->where('badges.messages', 0));
 });
 
