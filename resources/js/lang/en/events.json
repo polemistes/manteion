@@ -124,20 +124,23 @@
         "guestGroupSave": "Save group",
         "guestGroupSaved": "Group saved"
     },
-    "search": {
-        "title": "Public events",
-        "lede": "Events their hosts have opened to anyone.",
-        "label": "Search public events",
+    "tabs": {
+        "label": "Whose events",
+        "contacts": "From contacts",
+        "everyone": "From everyone"
+    },
+    "all": {
+        "label": "Search events from everyone",
         "placeholder": "Search by name or place",
-        "narrow": "Narrow the search",
+        "narrow": "Narrow the list",
         "noResultsTitle": "Nothing found",
-        "noResults": "No public events match “{query}”.",
-        "noResultsFiltered": "No public events in these categories right now.",
-        "emptyTitle": "No public events right now",
-        "emptyBody": "When someone makes an event searchable, it shows up here.",
+        "noResults": "No events match “{query}”.",
+        "noResultsFiltered": "No events in these categories right now.",
+        "emptyTitle": "Nothing coming up",
+        "emptyBody": "When someone makes a searchable event, it shows up here.",
         "emptyBodyOpen": "When someone makes a public event, it shows up here.",
-        "fromFeed": "Search public events for “{query}”",
-        "browse": "Find public events"
+        "fromFeed": "Search events from everyone for “{query}”",
+        "browse": "See events from everyone"
     },
     "card": {
         "invitedYou": "{name} invited you",

@@ -24,7 +24,7 @@ test('with the switch on, a stranger opens a public event, answers it and gets i
     $this->assertDatabaseHas('event_attendees', ['event_id' => $event->id, 'user_id' => $stranger->id, 'status' => 'interested']);
 });
 
-test('with the switch on, a stranger finds a public event in search, on the profile and on the organizer page', function () {
+test('with the switch on, a stranger finds a public event in the everyone list, on the profile and on the organizer page', function () {
     $stranger = User::factory()->create();
     $host = User::factory()->create();
     $organizer = Organizer::factory()->create();
@@ -32,7 +32,7 @@ test('with the switch on, a stranger finds a public event in search, on the prof
     $organizers = Event::factory()->public()->create(['user_id' => $host->id, 'organizer_id' => $organizer->id, 'name' => 'Open concert', 'starts_at' => now()->addDays(3)]);
     Event::factory()->create(['user_id' => $host->id, 'name' => 'Closed picnic', 'starts_at' => now()->addDays(2)]);
 
-    $this->actingAs($stranger)->get('/events/search?q=picnic')
+    $this->actingAs($stranger)->get('/events/all?q=picnic')
         ->assertInertia(fn ($page) => $page->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$personal->id]));
     $this->actingAs($stranger)->get("/users/{$host->id}")
         ->assertInertia(fn ($page) => $page->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$personal->id]));
@@ -67,7 +67,7 @@ test('a private event stays closed to strangers either way', function (bool $ope
     $event = Event::factory()->create(['name' => 'Private picnic', 'starts_at' => now()->addDays(2)]);
 
     $this->actingAs($stranger)->get("/events/{$event->id}")->assertForbidden();
-    $this->actingAs($stranger)->get('/events/search?q=picnic')->assertInertia(fn ($page) => $page->has('events', 0));
+    $this->actingAs($stranger)->get('/events/all?q=picnic')->assertInertia(fn ($page) => $page->has('events', 0));
     $this->actingAs($stranger)->get("/users/{$event->user_id}")->assertInertia(fn ($page) => $page->has('events', 0));
 })->with([true, false]);
 
@@ -80,7 +80,7 @@ test('with the switch off, a public event is for friends and followers only, and
 
     $this->actingAs($stranger)->get("/events/{$public->id}")->assertForbidden();
     $this->actingAs($stranger)->get("/events/{$searchable->id}")->assertOk();
-    $this->actingAs($stranger)->get('/events/search?q=picnic')
+    $this->actingAs($stranger)->get('/events/all?q=picnic')
         ->assertInertia(fn ($page) => $page->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$searchable->id]));
     $this->actingAs($stranger)->get("/users/{$host->id}")
         ->assertInertia(fn ($page) => $page->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$searchable->id]));

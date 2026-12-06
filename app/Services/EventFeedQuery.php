@@ -447,17 +447,6 @@ class EventFeedQuery
     }
 
     /**
-     * Events anyone may find: those open to everyone
-     * (EventVisibility::openToAll: public and searchable for now).
-     *
-     * @return Builder<Event>
-     */
-    public function searchable(): Builder
-    {
-        return $this->base()->whereIn('visibility', EventVisibility::openToAllValues());
-    }
-
-    /**
      * @param  Builder<Event>  $query
      * @param  array<int, string>  $slugs
      * @return Builder<Event>

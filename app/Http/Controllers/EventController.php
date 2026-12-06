@@ -155,27 +155,34 @@ class EventController extends Controller
         ]);
     }
 
-    public function search(Request $request): Response
+    /**
+     * The everyone list, the second tab: every event the viewer may see
+     * (EventFeedQuery::reachable(), their mutes applied), so the contacts
+     * list is always a part of it. Nothing here is ranked by the app.
+     */
+    public function all(Request $request): Response
     {
-        $term = trim((string) $request->string('q'));
         $viewer = $request->user();
         $feed = new EventFeedQuery($viewer);
         $nearPoint = $this->nearPointFrom($request);
+        $term = trim((string) $request->string('q'));
 
-        $query = $feed->withAnyTag($feed->searchable(), $request->array('tags'))
-            ->when($term !== '', fn ($query) => $query->where(
-                fn ($query) => $query->where('name', 'like', "%{$term}%")->orWhere('place', 'like', "%{$term}%")
+        $query = $feed->withAnyTag($feed->reachable(), $request->array('tags'))
+            ->when($term !== '', fn (Builder $query) => $query->where(
+                fn (Builder $query) => $query->where('name', 'like', "%{$term}%")->orWhere('place', 'like', "%{$term}%")
             ));
-        $feed->happeningBetween($query, $this->today($request->user()), null);
+        $feed->happeningBetween($query, $this->today($viewer), null);
 
         $events = $feed->ordered($query, $nearPoint)->paginate(self::PER_PAGE)->withQueryString();
 
-        return Inertia::render('events/Search', [
-            'q' => $term,
+        return Inertia::render('events/All', [
             'categories' => Tag::categoriesTree(),
-            'events' => $this->summarizeEvents($events->getCollection(), $viewer, $nearPoint),
+            'events' => $this->summarizeEvents($events->getCollection(), $viewer, $nearPoint, $this->forwardedCounts($feed, $events->getCollection())),
             'pagination' => $this->summarizePagination($events),
-            'filters' => $request->only(['tags', 'near_lat', 'near_lng']),
+            'filters' => [
+                ...$request->only(['tags', 'near_lat', 'near_lng']),
+                'q' => $term,
+            ],
         ]);
     }
 

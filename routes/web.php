@@ -110,7 +110,11 @@ Route::middleware('auth')->group(function () {
     // The list moved to the front address; old links and bookmarks still
     // land there, with their filters.
     Route::get('/events', fn (Request $request) => redirect()->route('events.index', $request->query()))->name('events.moved');
-    Route::get('/events/search', [EventController::class, 'search'])->name('events.search');
+    // The everyone list, the second tab. Before /events/{event}, which
+    // would take "all" and "search" for events. The old public-events page
+    // sends people to it with their search.
+    Route::get('/events/all', [EventController::class, 'all'])->name('events.all');
+    Route::get('/events/search', fn (Request $request) => redirect()->route('events.all', $request->query()))->name('events.search');
     Route::get('/events/calendar', [EventController::class, 'calendar'])->name('events.calendar');
     Route::get('/events/create', [EventController::class, 'create'])->name('events.create');
     Route::post('/events', [EventController::class, 'store'])->name('events.store');

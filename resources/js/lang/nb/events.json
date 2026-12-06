@@ -124,20 +124,23 @@
         "guestGroupSave": "Lagre gruppen",
         "guestGroupSaved": "Gruppen er lagret"
     },
-    "search": {
-        "title": "Offentlige arrangementer",
-        "lede": "Arrangementer som verten har åpnet for alle.",
-        "label": "Søk i offentlige arrangementer",
+    "tabs": {
+        "label": "Hvem arrangementene er fra",
+        "contacts": "Fra kontakter",
+        "everyone": "Fra alle"
+    },
+    "all": {
+        "label": "Søk i arrangementer fra alle",
         "placeholder": "Søk etter navn eller sted",
-        "narrow": "Avgrens søket",
+        "narrow": "Avgrens listen",
         "noResultsTitle": "Fant ingenting",
-        "noResults": "Ingen offentlige arrangementer passer med «{query}».",
-        "noResultsFiltered": "Ingen offentlige arrangementer i disse kategoriene akkurat nå.",
-        "emptyTitle": "Ingen offentlige arrangementer akkurat nå",
-        "emptyBody": "Når noen gjør et arrangement søkbart, dukker det opp her.",
+        "noResults": "Ingen arrangementer passer med «{query}».",
+        "noResultsFiltered": "Ingen arrangementer i disse kategoriene akkurat nå.",
+        "emptyTitle": "Ingenting på gang",
+        "emptyBody": "Når noen lager et søkbart arrangement, dukker det opp her.",
         "emptyBodyOpen": "Når noen lager et offentlig arrangement, dukker det opp her.",
-        "fromFeed": "Søk i offentlige arrangementer etter «{query}»",
-        "browse": "Finn offentlige arrangementer"
+        "fromFeed": "Søk i arrangementer fra alle etter «{query}»",
+        "browse": "Se arrangementer fra alle"
     },
     "card": {
         "invitedYou": "{name} inviterte deg",

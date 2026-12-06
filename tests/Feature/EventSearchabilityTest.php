@@ -24,16 +24,16 @@ test('only the owner can make an event searchable', function () {
     $this->actingAs($stranger)->post("/events/{$event->id}/searchable")->assertForbidden();
 });
 
-test('searchable events are findable via the search endpoint', function () {
+test('searchable events are found in the everyone list', function () {
     $owner = User::factory()->create();
     $viewer = User::factory()->create();
     $event = Event::factory()->searchable()->create(['user_id' => $owner->id, 'name' => 'Citywide Picnic']);
     Event::factory()->create(['user_id' => $owner->id, 'name' => 'Private Dinner']);
 
-    $response = $this->actingAs($viewer)->get('/events/search?q=Picnic');
+    $response = $this->actingAs($viewer)->get('/events/all?q=Picnic');
 
     $response->assertInertia(fn ($page) => $page
-        ->component('events/Search')
+        ->component('events/All')
         ->has('events', 1)
         ->where('events.0.name', 'Citywide Picnic'));
 });
@@ -69,13 +69,13 @@ test('a tag filter finds matching events however many untagged events precede th
     $concert = Event::factory()->searchable()->create(['user_id' => $owner->id, 'name' => 'Concert', 'starts_at' => now()->addDays(90)]);
     $concert->tags()->attach($music);
 
-    $this->actingAs($viewer)->get('/events/search?tags[]=music')
+    $this->actingAs($viewer)->get('/events/all?tags[]=music')
         ->assertInertia(fn ($page) => $page
             ->has('events', 1)
             ->where('events.0.name', 'Concert'));
 });
 
-test('search results are paginated', function () {
+test('the everyone list is paginated', function () {
     $owner = User::factory()->create();
     $viewer = User::factory()->create();
 
@@ -83,19 +83,19 @@ test('search results are paginated', function () {
         Event::factory()->searchable()->create(['user_id' => $owner->id, 'name' => 'Picnic', 'starts_at' => now()->addDays($day)]);
     }
 
-    $this->actingAs($viewer)->get('/events/search?q=Picnic')
+    $this->actingAs($viewer)->get('/events/all?q=Picnic')
         ->assertInertia(fn ($page) => $page
             ->has('events', 30)
             ->where('pagination.last_page', 2)
             ->where('pagination.next_url', fn ($url) => str_contains($url, 'q=Picnic') && str_contains($url, 'page=2')));
 });
 
-test('search leaves out events that are over', function () {
+test('the everyone list leaves out events that are over', function () {
     $owner = User::factory()->create();
     Event::factory()->searchable()->create(['user_id' => $owner->id, 'name' => 'Last week', 'starts_at' => now()->subWeek()]);
     $upcoming = Event::factory()->searchable()->create(['user_id' => $owner->id, 'name' => 'Next week', 'starts_at' => now()->addWeek()]);
 
-    $this->actingAs(User::factory()->create())->get('/events/search')
+    $this->actingAs(User::factory()->create())->get('/events/all')
         ->assertInertia(fn ($page) => $page
             ->has('events', 1)
             ->where('events.0.id', $upcoming->id));

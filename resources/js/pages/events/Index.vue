@@ -13,7 +13,10 @@ import EventCard from '@/components/events/EventCard.vue';
 import EventFilterPanel from '@/components/events/EventFilterPanel.vue';
 import type { EventFilterState } from '@/components/events/EventFiltersForm.vue';
 import EventFilterSheet from '@/components/events/EventFilterSheet.vue';
+import EventListTabs from '@/components/events/EventListTabs.vue';
 import EventQuickChips from '@/components/events/EventQuickChips.vue';
+import { useFeedSections } from '@/components/events/feedSections';
+import type { FeedSection } from '@/components/events/feedSections';
 import FilterButton from '@/components/events/FilterButton.vue';
 import {
     activeFilterCount,
@@ -40,10 +43,10 @@ import type {
 } from '@/events';
 import { useDates } from '@/lib/dates';
 import {
+    all as eventsAll,
     calendar as eventsCalendar,
     create as eventsCreate,
     index as eventsIndex,
-    search as eventsSearch,
 } from '@/routes/events';
 
 const props = defineProps<{
@@ -119,12 +122,7 @@ const waiting = computed(() =>
     mine.value || query.value ? [] : props.invitations,
 );
 
-interface FeedSection {
-    key: string;
-    title: string | null;
-    meta?: string;
-    events: EventSummary[];
-}
+const sectionsOf = useFeedSections();
 
 const sections = computed<FeedSection[]>(() => {
     const events = props.events.filter(
@@ -137,59 +135,7 @@ const sections = computed<FeedSection[]>(() => {
         return events.length ? [{ key: 'all', title: null, events }] : [];
     }
 
-    const result: FeedSection[] = [];
-    const thisMonth = today.value.slice(0, 7);
-    const heading = (text: string) =>
-        text.charAt(0).toUpperCase() + text.slice(1);
-
-    for (const event of events) {
-        const section = dates.section(event.starts_at);
-        const dayKey = dates.dayKey(event.starts_at);
-        let key: string;
-        let title: string;
-        let meta: string | undefined;
-
-        if (section === 'today') {
-            key = 'today';
-            title = t('events.index.today');
-            meta = dates.longDate(event.starts_at);
-        } else if (dates.daysFromToday(event.starts_at) === 1) {
-            // Its own heading: on a Sunday, tomorrow is already "next week".
-            key = 'tomorrow';
-            title = t('dates.tomorrow');
-            meta = dates.longDate(event.starts_at);
-        } else if (section === 'thisWeek') {
-            key = 'week';
-            title = t('events.index.thisWeek');
-        } else if (section === 'nextWeek') {
-            key = 'nextWeek';
-            title = t('events.index.nextWeek');
-        } else {
-            key = dayKey.slice(0, 7);
-
-            if (key === thisMonth) {
-                title = t('events.index.laterIn', {
-                    month: dates.monthName(event.starts_at),
-                });
-            } else {
-                title = heading(
-                    key.slice(0, 4) === thisMonth.slice(0, 4)
-                        ? dates.monthName(event.starts_at)
-                        : dates.monthYear(event.starts_at),
-                );
-            }
-        }
-
-        const last = result[result.length - 1];
-
-        if (last && last.key === key) {
-            last.events.push(event);
-        } else {
-            result.push({ key, title, meta, events: [event] });
-        }
-    }
-
-    return result;
+    return sectionsOf(events);
 });
 
 const hasNarrowing = computed(
@@ -245,7 +191,9 @@ const views = computed(() => [
         </template>
     </PageHeader>
 
-    <PageContainer width="wide" class="pt-3 sm:pt-0">
+    <PageContainer width="wide" class="sm:pt-0">
+        <EventListTabs active="contacts" class="mb-4" />
+
         <div
             class="xl:grid xl:grid-cols-[minmax(0,1fr)_var(--spacing-aside)] xl:gap-10"
         >
@@ -348,8 +296,8 @@ const views = computed(() => [
                             >
                                 {{ t('events.index.createEvent') }}
                             </Button>
-                            <Button :as="Link" :href="eventsSearch().url">
-                                {{ t('events.search.browse') }}
+                            <Button :as="Link" :href="eventsAll().url">
+                                {{ t('events.all.browse') }}
                             </Button>
                         </div>
                     </EmptyState>
@@ -362,12 +310,10 @@ const views = computed(() => [
 
                 <p v-if="query.trim()" class="mt-6 text-center">
                     <Link
-                        :href="eventsSearch({ query: { q: query.trim() } }).url"
+                        :href="eventsAll({ query: { q: query.trim() } }).url"
                         class="relative text-label font-semibold text-ink underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3"
                     >
-                        {{
-                            t('events.search.fromFeed', { query: query.trim() })
-                        }}
+                        {{ t('events.all.fromFeed', { query: query.trim() }) }}
                     </Link>
                 </p>
 
@@ -391,10 +337,10 @@ const views = computed(() => [
                             {{ t('events.index.seeCalendar') }}
                         </Link>
                         <Link
-                            :href="eventsSearch().url"
+                            :href="eventsAll().url"
                             class="relative text-label font-semibold text-ink underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3"
                         >
-                            {{ t('events.search.browse') }}
+                            {{ t('events.all.browse') }}
                         </Link>
                     </p>
                 </div>
