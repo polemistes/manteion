@@ -5,6 +5,7 @@ import {
     Copy,
     Ellipsis,
     Flag,
+    Reply,
     SmilePlus,
     Trash,
 } from '@lucide/vue';
@@ -19,6 +20,7 @@ import { useDates } from '@/lib/dates';
 import { isEmojiOnly, linkify } from '@/lib/text';
 import { BUBBLE_CORNERS, IMAGE_FRAME, QUICK_REACTIONS } from './chat';
 import type { BubblePosition, ChatMessage } from './chat';
+import QuotedMessage from './QuotedMessage.vue';
 
 /**
  * One message in a thread. Consecutive messages from the same person form
@@ -27,7 +29,9 @@ import type { BubblePosition, ChatMessage } from './chat';
  * and under the last. Pictures sit at the top of the bubble (one framed to
  * fit IMAGE_FRAME from its known size, so the thread never jumps; several
  * as a grid of tiles), with the words (if any) under them; a tap asks for
- * that picture full size.
+ * that picture full size. An answer has the message it answers quoted at
+ * the very top; a tap on the quote asks to be taken to that message, and
+ * `highlighted` marks the message arrived at for a moment.
  */
 const props = withDefaults(
     defineProps<{
@@ -39,8 +43,9 @@ const props = withDefaults(
         showTime: boolean;
         /** "Seen" in a direct chat, the markers' faces in a group. */
         seenAs?: 'caption' | 'faces';
+        highlighted?: boolean;
     }>(),
-    { seenAs: 'caption' },
+    { seenAs: 'caption', highlighted: false },
 );
 
 const emit = defineEmits<{
@@ -51,6 +56,8 @@ const emit = defineEmits<{
     delete: [];
     report: [];
     retry: [];
+    reply: [];
+    jump: [id: number];
     toggleSeen: [];
     viewImage: [index: number];
 }>();
@@ -95,6 +102,7 @@ const body = computed(() => props.message.body ?? '');
 const emojiOnly = computed(() => !deleted.value && isEmojiOnly(body.value));
 const segments = computed(() => linkify(body.value));
 const pictures = computed(() => (deleted.value ? [] : props.message.pictures));
+const quote = computed(() => props.message.reply_to);
 
 const corners = computed(
     () => BUBBLE_CORNERS[mine.value ? 'mine' : 'theirs'][props.position],
@@ -127,9 +135,10 @@ onBeforeUnmount(cancelPress);
 
 <template>
     <div
-        class="group/msg flex items-end gap-2"
+        class="group/msg -mx-2 flex items-end gap-2 rounded-lg px-2 transition-colors duration-500"
         :class="[
             mine ? 'flex-row-reverse' : '',
+            props.highlighted ? 'bg-surface-2' : '',
             // Room under the pills for their hit area, clear of the next
             // bubble (with a time line under it, the line makes the room).
             props.message.reactions.length
@@ -191,7 +200,7 @@ onBeforeUnmount(cancelPress);
                         {{ props.message.body || t('messages.show.deleted') }}
                     </p>
                     <p
-                        v-else-if="emojiOnly && !pictures.length"
+                        v-else-if="emojiOnly && !pictures.length && !quote"
                         class="px-0.5 text-[40px] leading-[48px]"
                     >
                         {{ body }}
@@ -214,8 +223,24 @@ onBeforeUnmount(cancelPress);
                                 : undefined
                         "
                     >
+                        <button
+                            v-if="quote"
+                            type="button"
+                            class="block w-full min-w-0 p-1"
+                            :class="pictures.length || body ? 'pb-0' : ''"
+                            @click="emit('jump', quote.id)"
+                        >
+                            <span class="sr-only">{{
+                                t('messages.show.inReplyTo')
+                            }}</span>
+                            <QuotedMessage
+                                :quote="quote"
+                                class="rounded-md bg-recess"
+                            />
+                        </button>
                         <PictureGrid
                             v-if="pictures.length"
+                            :class="quote ? 'mt-1' : ''"
                             :pictures="pictures"
                             :frame="IMAGE_FRAME"
                             @open="emit('viewImage', $event)"
@@ -339,6 +364,19 @@ onBeforeUnmount(cancelPress);
                             class="mx-0.5 h-5 w-px bg-line"
                             aria-hidden="true"
                         />
+                        <button
+                            type="button"
+                            :aria-label="t('messages.show.reply')"
+                            :title="t('messages.show.reply')"
+                            class="grid size-8 place-items-center rounded-full text-ink-muted hover:bg-surface-2 hover:text-ink"
+                            @click="emit('reply')"
+                        >
+                            <Reply
+                                :size="17"
+                                :stroke-width="1.9"
+                                aria-hidden="true"
+                            />
+                        </button>
                         <Menu :align="mine ? 'end' : 'start'">
                             <template #trigger>
                                 <button

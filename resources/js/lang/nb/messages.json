@@ -77,7 +77,14 @@
         "photo": "Bilde",
         "photoUnreadable": "Bildet kunne ikke leses.",
         "viewPhoto": "Vis bildet",
-        "closePhoto": "Lukk bildet"
+        "closePhoto": "Lukk bildet",
+        "reply": "Svar",
+        "replyingTo": "Svarer {name}",
+        "replyingToYourself": "Svarer deg selv",
+        "cancelReply": "Avbryt svaret",
+        "quoteYou": "Du",
+        "quotePhotos": "Bilde | {n} bilder",
+        "inReplyTo": "Som svar til"
     },
     "create": {
         "title": "Ny melding",

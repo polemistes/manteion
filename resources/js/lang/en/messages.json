@@ -77,7 +77,14 @@
         "photo": "Photo",
         "photoUnreadable": "That photo couldn’t be read.",
         "viewPhoto": "View the photo",
-        "closePhoto": "Close the photo"
+        "closePhoto": "Close the photo",
+        "reply": "Reply",
+        "replyingTo": "Replying to {name}",
+        "replyingToYourself": "Replying to yourself",
+        "cancelReply": "Cancel the reply",
+        "quoteYou": "You",
+        "quotePhotos": "Photo | {n} photos",
+        "inReplyTo": "In reply to"
     },
     "create": {
         "title": "New message",

@@ -16,6 +16,7 @@ paths:
   - app/Services/OrganizerDepartures.php
   - app/Services/EventFeedQuery.php
   - app/Services/LeafletFeedQuery.php
+  - app/Services/MessageSummary.php
 ---
 
 # Http Controllers
@@ -49,3 +50,6 @@ A user may mute the flyers of a friend or someone they follow (contact_leaflet_m
 
 ## Forwarding an event: derived, never widening, silent
 Owner's decision 2026-12-03. U forwards E when U has an event_forwards row (the Forward button, public/searchable only, not the host: Event::isForwardableBy) or an answer friends may see (EventAttendee::scopeForwarding/forwards, beside isVisibleGiven). Derived on read, never copied, so answer changes need no syncing. Forwarding never widens who may see an event: owner_filter `forwarded` adds friends' forwards only within reachable() = visible() + openToAll events, with the host-mute conditions (whereHostNotMuted) applied there too, an attendee row winning. It notifies nobody. "Hosted by friends" (`friends`) and "Forwarded by friends" (`forwarded`) are separate tokens; forwarded_by_count is set only for events outside visible(), in a fixed number of queries.
+
+## A reply's quote is read from the original, never copied
+Added 2026-12-06 (owner asked for replies; the details were my choices). A message may carry reply_to_id, an earlier message of the same conversation (StoreMessageRequest; a deleted original is still accepted, so a retry cannot fail on it). Every message shape carries reply_to (MessageSummary::quote: sender, the first 160 characters on one line, picture count, first thumbnail), read from the original on each load. Never store the quoted text on the answer: deleting a message must take its words out of the answers to it too. The page does the same live (Show.vue withLiveQuote, chat.ts quoteOf mirrors the server shape). Load MessageSummary::RELATIONS wherever messages are shaped in bulk. Replying notifies nobody specially and does not pass a mute.

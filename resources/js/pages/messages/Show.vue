@@ -9,6 +9,7 @@ import {
     Copy,
     Flag,
     Info,
+    Reply,
     SmilePlus,
     Trash,
     Video,
@@ -17,7 +18,7 @@ import { computed, nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmojiPicker from '@/components/EmojiPicker.vue';
 import ImageLightbox from '@/components/ImageLightbox.vue';
-import { QUICK_REACTIONS } from '@/components/messages/chat';
+import { QUICK_REACTIONS, quoteOf } from '@/components/messages/chat';
 import type {
     BubblePosition,
     ChatMessage,
@@ -70,6 +71,7 @@ import { store as reactionsStore } from '@/routes/reactions';
 import type {
     ConversationListItem,
     ConversationParticipantSummary,
+    MessageQuote,
     MessageSummary,
     ReactionSummary,
 } from '@/types';
@@ -171,7 +173,22 @@ const messages = computed<ChatMessage[]>(() => {
         byId.set(id, message);
     }
 
-    return [...byId.values()].sort((a, b) => a.id - b.id).concat(pending.value);
+    // A quote follows its original for as long as both are on the page: a
+    // message deleted while the thread is open loses its words in the
+    // answers to it at once, as it does on the next load.
+    const withLiveQuote = (message: ChatMessage): ChatMessage => {
+        const quote = message.reply_to;
+        const original = quote ? byId.get(quote.id) : undefined;
+
+        return quote && original?.is_deleted && !quote.is_deleted
+            ? { ...message, reply_to: quoteOf(original) }
+            : message;
+    };
+
+    return [...byId.values()]
+        .sort((a, b) => a.id - b.id)
+        .concat(pending.value)
+        .map(withLiveQuote);
 });
 
 const newestId = computed(() =>
@@ -405,6 +422,87 @@ function reloadList(): void {
 
 onIncomingMessage(reloadList);
 
+// Answering a message: picked on a bubble, shown over the composer, and
+// sent along with the next message. An original deleted meanwhile takes
+// the answer's quote with it; the message then goes out as an ordinary one.
+const composer = ref<InstanceType<typeof Composer> | null>(null);
+const replyTarget = ref<number | null>(null);
+
+const replyingTo = computed<MessageQuote | null>(() => {
+    const original =
+        replyTarget.value === null ? undefined : current(replyTarget.value);
+
+    return original && !original.is_deleted && !original.pending
+        ? quoteOf(original)
+        : null;
+});
+
+function replyTo(message: ChatMessage): void {
+    if (message.pending || message.is_deleted) {
+        return;
+    }
+
+    const followBottom = nearBottom();
+
+    replyTarget.value = message.id;
+
+    // The strip over the composer takes its height from the thread.
+    void nextTick(() => {
+        if (followBottom) {
+            scrollToBottom();
+        }
+
+        composer.value?.focus();
+    });
+}
+
+// A tap on a quote goes to the message it quotes, fetching earlier pages
+// until it is there (a few at most), and marks it for a moment.
+const highlighted = ref<number | null>(null);
+let highlightTimer: ReturnType<typeof setTimeout> | undefined;
+
+async function jumpTo(id: number): Promise<void> {
+    for (
+        let fetched = 0;
+        fetched < 10 && !current(id) && hasOlder.value;
+        fetched++
+    ) {
+        const before = messages.value.length;
+
+        await loadOlder();
+
+        if (messages.value.length === before) {
+            break;
+        }
+    }
+
+    if (!current(id)) {
+        return;
+    }
+
+    await nextTick();
+
+    const el = scroller.value;
+    const target = el?.querySelector<HTMLElement>(`[data-message-id="${id}"]`);
+
+    if (!el || !target) {
+        return;
+    }
+
+    // Scrolled by hand, in the thread only: scrollIntoView would move
+    // every box around it as well.
+    const top =
+        target.getBoundingClientRect().top -
+        el.getBoundingClientRect().top +
+        el.scrollTop -
+        (el.clientHeight - target.clientHeight) / 2;
+
+    el.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    highlighted.value = id;
+    clearTimeout(highlightTimer);
+    highlightTimer = setTimeout(() => (highlighted.value = null), 1600);
+}
+
 // Sending: the message shows at once (a picture from the composer's own
 // preview), then is swapped for the server's.
 let pendingSeq = 0;
@@ -424,6 +522,12 @@ async function send(draft: MessageDraft, retryOf?: ChatMessage): Promise<void> {
         }));
     const pictureFiles =
         retryOf?.pictureFiles ?? draft.pictures.map((picture) => picture.file);
+    const quote = retryOf ? retryOf.reply_to : replyingTo.value;
+
+    if (!retryOf) {
+        replyTarget.value = null;
+    }
+
     const message: ChatMessage = {
         id: -pendingSeq,
         body: draft.body,
@@ -441,6 +545,7 @@ async function send(draft: MessageDraft, retryOf?: ChatMessage): Promise<void> {
         can_report: false,
         reactions: [],
         seen_by: [],
+        reply_to: quote,
         pending: 'sending',
         tempId,
         pictureFiles,
@@ -452,11 +557,18 @@ async function send(draft: MessageDraft, retryOf?: ChatMessage): Promise<void> {
     void nextTick(() => scrollToBottom(true));
 
     try {
-        let payload: FormData | { body: string } = { body: draft.body };
+        let payload: FormData | { body: string; reply_to_id?: number } = {
+            body: draft.body,
+            ...(quote ? { reply_to_id: quote.id } : {}),
+        };
 
         if (pictureFiles.length > 0) {
             payload = new FormData();
             payload.append('body', draft.body);
+
+            if (quote) {
+                payload.append('reply_to_id', String(quote.id));
+            }
 
             for (const file of pictureFiles) {
                 payload.append('pictures[]', file);
@@ -925,6 +1037,12 @@ async function leave(): Promise<void> {
                                 :reserve-avatar="isGroup && !group.mine"
                                 :seen-as="isGroup ? 'faces' : 'caption'"
                                 :show-time="index === group.messages.length - 1"
+                                :highlighted="highlighted === message.id"
+                                :data-message-id="
+                                    message.pending ? undefined : message.id
+                                "
+                                @reply="replyTo(message)"
+                                @jump="jumpTo"
                                 @react="react(message, $event)"
                                 @pick-reaction="pickerFor = message"
                                 @actions="actionsFor = message"
@@ -977,7 +1095,13 @@ async function leave(): Promise<void> {
                 {{ t('messages.show.newMessages') }}
             </button>
 
-            <Composer @send="send" @typing="whisperTyping" />
+            <Composer
+                ref="composer"
+                :replying-to="replyingTo"
+                @send="send"
+                @typing="whisperTyping"
+                @cancel-reply="replyTarget = null"
+            />
         </section>
     </div>
 
@@ -1042,6 +1166,14 @@ async function leave(): Promise<void> {
             </button>
         </div>
         <div class="border-t border-line pt-2">
+            <button
+                type="button"
+                class="flex h-12 w-full items-center gap-3 rounded-md px-3 text-left hover:bg-surface-2"
+                @click="actOnSheet(replyTo)"
+            >
+                <Reply :size="18" class="text-ink-muted" aria-hidden="true" />
+                {{ t('messages.show.reply') }}
+            </button>
             <button
                 v-if="actionsFor?.body"
                 type="button"

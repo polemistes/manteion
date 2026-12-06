@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowUp, Camera, ImagePlus, Smile } from '@lucide/vue';
+import { ArrowUp, Camera, ImagePlus, Reply, Smile, X } from '@lucide/vue';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import EmojiPicker from '@/components/EmojiPicker.vue';
@@ -7,7 +7,9 @@ import PictureStrip from '@/components/PictureStrip.vue';
 import TextArea from '@/components/ui/TextArea.vue';
 import { usePictures } from '@/composables/usePictures';
 import { canTakePhotos } from '@/native/shell';
+import type { MessageQuote } from '@/types';
 import type { MessageDraft } from './chat';
+import QuotedMessage from './QuotedMessage.vue';
 
 /**
  * The message field pinned under a thread. It grows to six lines, then
@@ -20,13 +22,20 @@ import type { MessageDraft } from './chat';
  * browser, or the Android app (Capacitor opens the camera app for a
  * capture request), goes straight to the back camera. Desktop browsers
  * ignore capture, so the button is not offered there, nor in apps that
- * can't open the camera (see canTakePhotos).
+ * can't open the camera (see canTakePhotos). While the next message is an
+ * answer, the message it answers (`replyingTo`) is shown over the field
+ * with a button to drop it; Escape in the field drops it too.
  */
-const props = withDefaults(defineProps<{ disabled?: boolean }>(), {
-    disabled: false,
-});
+const props = withDefaults(
+    defineProps<{ disabled?: boolean; replyingTo?: MessageQuote | null }>(),
+    { disabled: false, replyingTo: null },
+);
 
-const emit = defineEmits<{ send: [draft: MessageDraft]; typing: [] }>();
+const emit = defineEmits<{
+    send: [draft: MessageDraft];
+    typing: [];
+    cancelReply: [];
+}>();
 
 const { t } = useI18n();
 
@@ -63,6 +72,13 @@ function submit(): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && props.replyingTo) {
+        event.preventDefault();
+        emit('cancelReply');
+
+        return;
+    }
+
     if (
         event.key === 'Enter' &&
         !event.shiftKey &&
@@ -131,6 +147,31 @@ defineExpose({ focus: () => field.value?.focus() });
     <div
         class="flex-none border-t border-line bg-canvas p-2 pb-[calc(8px+env(safe-area-inset-bottom))] md:px-4 md:pt-3"
     >
+        <div
+            v-if="props.replyingTo"
+            class="mx-auto mb-1.5 flex max-w-thread items-center gap-1.5 pl-2"
+        >
+            <Reply
+                :size="18"
+                :stroke-width="1.9"
+                class="shrink-0 text-ink-muted"
+                aria-hidden="true"
+            />
+            <QuotedMessage
+                :quote="props.replyingTo"
+                replying
+                class="flex-1 rounded-md bg-surface ring-1 ring-line ring-inset"
+            />
+            <button
+                type="button"
+                :aria-label="t('messages.show.cancelReply')"
+                :title="t('messages.show.cancelReply')"
+                class="grid size-10 shrink-0 place-items-center rounded-full text-ink-muted hover:bg-surface-2 hover:text-ink"
+                @click="emit('cancelReply')"
+            >
+                <X :size="20" :stroke-width="1.8" aria-hidden="true" />
+            </button>
+        </div>
         <div v-if="pictures.length" class="mx-auto mb-1.5 max-w-thread px-1">
             <PictureStrip
                 :pictures="

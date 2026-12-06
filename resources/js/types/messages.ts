@@ -20,6 +20,24 @@ export type MessageSender = {
     avatar_url: string | null;
 };
 
+/**
+ * The message another one answers, as the small quote shown over the answer
+ * (MessageSummary::quote). The same for every participant.
+ */
+export type MessageQuote = {
+    id: number;
+    sender: { id: number; name: string };
+    /**
+     * The start of its text, on one line; empty for pictures without words.
+     * Null once deleted; a moderator's placeholder text passes through.
+     */
+    body: string | null;
+    picture_count: number;
+    /** Its first picture, small; null without pictures. */
+    thumb_url: string | null;
+    is_deleted: boolean;
+};
+
 /** One emoji on a broadcast message, with everyone who reacted with it. */
 export type BroadcastReaction = {
     emoji: string;
@@ -47,6 +65,8 @@ export type BroadcastMessage = {
     reactions: BroadcastReaction[];
     /** Who marked it as seen on purpose, oldest first. */
     seen_by: MessageFace[];
+    /** The message it answers, if it answers one. */
+    reply_to: MessageQuote | null;
 };
 
 /** A message as the conversation page renders it (App\Services\MessageSummary). */
@@ -65,6 +85,8 @@ export type MessageSummary = {
     reactions: ReactionSummary[];
     /** Who marked it as seen on purpose, oldest first. */
     seen_by: MessageFace[];
+    /** The message it answers, if it answers one. */
+    reply_to: MessageQuote | null;
 };
 
 /**
