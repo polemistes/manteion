@@ -105,6 +105,7 @@ class PersonalDataExport
                     'theme_mode' => $this->plain($user->theme_mode),
                     'theme_style' => $this->plain($user->theme_style),
                     'notifications' => $user->notificationSettings(),
+                    'event_lists' => $user->eventListSettings(),
                 ],
             ],
             'events_hosted' => $this->eventsHosted(),

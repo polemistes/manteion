@@ -12,7 +12,7 @@
         "heading": "Hva som lagres",
         "account": "Kontoen din: navn, brukernavn, e-postadresse, passord (bare som en enveis hash), profilbilde og bio, språk, tidssone og innstillingene dine.",
         "content": "Det du lager og deler: arrangementer, invitasjoner og svar, kommentarer, flyveblad og svar på dem, meldinger, bilder, reaksjoner, kontaktgrupper, vennskap og følginger, og arrangørene du er talsperson for.",
-        "places": "Steder: adressene og kartpunktene du gir arrangementer. Når du bruker «Nær meg», sendes posisjonen din med søket for å sortere arrangementene; den lagres ikke på kontoen din.",
+        "places": "Steder: adressene og kartpunktene du gir arrangementer. Et sted du velger for listen over arrangementer fra alle, lagres på kontoen din sammen med avstanden og kategoriene du velger der, til du endrer eller fjerner det (Innstillinger → Arrangementer). Når du bruker «I nærheten», sendes posisjonen din med forespørselen for å finne og sortere arrangementene; den lagres ikke på kontoen din.",
         "devices": "Enheter: for hver økt du er logget inn, IP-adressen og nettleseren; for pushvarsler, hver enhets push-adresse og en kort enhetsbetegnelse.",
         "reports": "Rapporter: innhold du rapporterer, og problemer du melder fra om, med siden du var på og en kort enhetsbetegnelse.",
         "logs": "Logger: webserveren registrerer hver forespørsel (IP-adresse, tidspunkt, adressen som ble bedt om og nettleseren), og appen registrerer feil."

@@ -13,6 +13,7 @@ use App\Enums\ThemeStyle;
 use App\Enums\UserRole;
 use App\Notifications\PushTest;
 use App\Services\ActivityFeed;
+use App\Services\EventFeedQuery;
 use App\Services\ImageProcessor;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -46,6 +47,7 @@ use NotificationChannels\WebPush\PushSubscription as WebPushSubscription;
  * @property bool $share_typing
  * @property bool $searchable
  * @property array<string, mixed>|null $notification_settings
+ * @property array<string, mixed>|null $event_list_settings
  * @property string|null $avatar_path
  * @property string|null $bio
  * @property string|null $locale
@@ -60,7 +62,7 @@ use NotificationChannels\WebPush\PushSubscription as WebPushSubscription;
  * @property Carbon|null $updated_at
  * @property-read string|null $avatar_url
  */
-#[Fillable(['name', 'username', 'email', 'password', 'role', 'allow_public_follow', 'show_friends_list', 'appear_in_friends_lists', 'searchable', 'share_typing', 'notification_settings', 'avatar_path', 'bio', 'locale', 'timezone', 'theme_mode', 'theme_style', 'suspended_at', 'suspended_reason', 'suspended_by'])]
+#[Fillable(['name', 'username', 'email', 'password', 'role', 'allow_public_follow', 'show_friends_list', 'appear_in_friends_lists', 'searchable', 'share_typing', 'notification_settings', 'event_list_settings', 'avatar_path', 'bio', 'locale', 'timezone', 'theme_mode', 'theme_style', 'suspended_at', 'suspended_reason', 'suspended_by'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -109,6 +111,7 @@ class User extends Authenticatable
             'share_typing' => 'boolean',
             'searchable' => 'boolean',
             'notification_settings' => 'array',
+            'event_list_settings' => 'array',
             'suspended_at' => 'datetime',
             'theme_mode' => ThemeMode::class,
             'theme_style' => ThemeStyle::class,
@@ -174,6 +177,42 @@ class User extends Authenticatable
             'message_previews' => (bool) ($stored['message_previews'] ?? true),
             // Only acted on for administrators (see wantsAdminEmail).
             'admin_email' => $adminEmail,
+        ];
+    }
+
+    /** The distance a newly picked point starts at, in kilometres. */
+    public const EVENT_LIST_DEFAULT_KM = 25;
+
+    /**
+     * What the person chose for their event lists, with the defaults filled
+     * in for whatever they have not stored: where the everyone list looks
+     * (`anywhere`, a picked `place`, or `near_me`, for which only the
+     * choice is kept, never a position), the distance from that point
+     * (null: any distance), the everyone list's categories (tag slugs), and
+     * whether friends' forwards show in the contacts list.
+     *
+     * @return array{where: string, place: array{label: string, latitude: float, longitude: float}|null, within_km: int|null, tags: list<string>, forwards_in_list: bool}
+     */
+    public function eventListSettings(): array
+    {
+        $stored = $this->event_list_settings ?? [];
+        $where = in_array($stored['where'] ?? null, ['anywhere', 'place', 'near_me'], true) ? $stored['where'] : 'anywhere';
+        $place = is_array($stored['place'] ?? null) && isset($stored['place']['label'], $stored['place']['latitude'], $stored['place']['longitude'])
+            ? ['label' => (string) $stored['place']['label'], 'latitude' => (float) $stored['place']['latitude'], 'longitude' => (float) $stored['place']['longitude']]
+            : null;
+
+        if ($where === 'place' && $place === null) {
+            $where = 'anywhere';
+        }
+
+        $withinKm = array_key_exists('within_km', $stored) ? $stored['within_km'] : self::EVENT_LIST_DEFAULT_KM;
+
+        return [
+            'where' => $where,
+            'place' => $where === 'place' ? $place : null,
+            'within_km' => in_array($withinKm, EventFeedQuery::RADII_KM, true) ? $withinKm : null,
+            'tags' => array_values(array_filter(is_array($stored['tags'] ?? null) ? $stored['tags'] : [], 'is_string')),
+            'forwards_in_list' => (bool) ($stored['forwards_in_list'] ?? true),
         ];
     }
 

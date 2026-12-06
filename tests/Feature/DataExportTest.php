@@ -98,3 +98,21 @@ test('a user downloads their own data and files, without secrets or other people
 test('the export needs an account', function () {
     $this->get('/settings/account/export')->assertRedirect('/login');
 });
+
+test('the export holds what the person keeps for their event lists', function () {
+    $user = User::factory()->create(['event_list_settings' => [
+        'where' => 'place',
+        'place' => ['label' => 'Bergen', 'latitude' => 60.391, 'longitude' => 5.322],
+        'within_km' => 50,
+        'tags' => ['music'],
+        'forwards_in_list' => false,
+    ]]);
+
+    expect(downloadExport($user)['data']['account']['settings']['event_lists'])->toBe([
+        'where' => 'place',
+        'place' => ['label' => 'Bergen', 'latitude' => 60.391, 'longitude' => 5.322],
+        'within_km' => 50,
+        'tags' => ['music'],
+        'forwards_in_list' => false,
+    ]);
+});

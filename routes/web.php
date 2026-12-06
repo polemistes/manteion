@@ -22,6 +22,7 @@ use App\Http\Controllers\EventGuestController;
 use App\Http\Controllers\EventGuestGroupController;
 use App\Http\Controllers\EventImageController;
 use App\Http\Controllers\EventInvitationController;
+use App\Http\Controllers\EventListSettingsController;
 use App\Http\Controllers\EventSearchabilityController;
 use App\Http\Controllers\EventTemplateController;
 use App\Http\Controllers\EventTemplateFromEventController;
@@ -114,6 +115,7 @@ Route::middleware('auth')->group(function () {
     // would take "all" and "search" for events. The old public-events page
     // sends people to it with their search.
     Route::get('/events/all', [EventController::class, 'all'])->name('events.all');
+    Route::put('/events/all/preferences', [EventListSettingsController::class, 'update'])->name('events.all.preferences');
     Route::get('/events/search', fn (Request $request) => redirect()->route('events.all', $request->query()))->name('events.search');
     Route::get('/events/calendar', [EventController::class, 'calendar'])->name('events.calendar');
     Route::get('/events/create', [EventController::class, 'create'])->name('events.create');

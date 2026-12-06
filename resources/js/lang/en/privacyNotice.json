@@ -12,7 +12,7 @@
         "heading": "What is stored",
         "account": "Your account: name, username, email address, password (only as a one-way hash), profile picture and bio, language, time zone and your settings.",
         "content": "What you create and share: events, invitations and answers, comments, flyers and responses, messages, pictures, reactions, contact groups, friendships and follows, and the organizers you speak for.",
-        "places": "Places: the addresses and map points you give events. When you use “Near me”, your position is sent with that search to sort the events; it is not saved with your account.",
+        "places": "Places: the addresses and map points you give events. A place you choose for the list of events from everyone is saved with your account, with the distance and the categories you pick there, until you change or clear it (Settings → Events). When you use “Near me”, your position is sent with that request to find and sort the events; it is not saved with your account.",
         "devices": "Devices: for each session you are signed in, its IP address and browser; for push notifications, each device’s push address and a short device label.",
         "reports": "Reports: content you report, and problems you report, with the page you were on and a short device label.",
         "logs": "Logs: the web server records each request (IP address, time, the address asked for and the browser), and the app records errors."

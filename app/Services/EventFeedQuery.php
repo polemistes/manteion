@@ -312,11 +312,12 @@ class EventFeedQuery
     }
 
     /**
-     * Whether the viewer's list shows friends' forwards.
+     * Whether the viewer's list shows friends' forwards (Settings → Events,
+     * on unless they turned it off).
      */
     private function listsForwards(): bool
     {
-        return true;
+        return $this->viewer->eventListSettings()['forwards_in_list'];
     }
 
     /**
