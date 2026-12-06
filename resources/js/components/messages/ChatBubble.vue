@@ -135,7 +135,7 @@ onBeforeUnmount(cancelPress);
 
 <template>
     <div
-        class="group/msg -mx-2 flex items-end gap-2 rounded-lg px-2 transition-colors duration-500"
+        class="-mx-2 flex items-end gap-2 rounded-lg px-2 transition-colors duration-500"
         :class="[
             mine ? 'flex-row-reverse' : '',
             props.highlighted ? 'bg-surface-2' : '',
@@ -180,8 +180,11 @@ onBeforeUnmount(cancelPress);
                 {{ props.message.sender.name }}
             </p>
 
+            <!-- As wide as the bubble and no wider: the toolbar shows while
+                 the pointer is over the message itself (or the toolbar),
+                 not over the empty row beside it. -->
             <div
-                class="relative flex items-center gap-1.5"
+                class="group/msg relative flex items-center gap-1.5"
                 :class="mine ? 'flex-row-reverse' : ''"
             >
                 <div
