@@ -1,0 +1,1 @@
+import{R as e,_t as t,an as n}from"./TestTag-DPYCeo4W.js";function r(r){let i=e({dir:n(`ltr`)});return t(()=>r?.value||i.dir?.value||`ltr`)}export{r as t};

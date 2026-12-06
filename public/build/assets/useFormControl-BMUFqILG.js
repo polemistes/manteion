@@ -1,1 +1,0 @@
-import{B as e,St as t,hn as n}from"./TestTag-CuF6XvsU.js";function r(r){return t(()=>!n(r)||!!e(r)?.closest(`form`))}export{r as t};

@@ -1,0 +1,1 @@
+import{Lt as e,xt as t}from"./TestTag-DPYCeo4W.js";import{_ as n}from"./app-D61lS31v.js";var r={},i={class:`animate-pulse-soft bg-surface-2`,"aria-hidden":`true`};function a(n,r){return e(),t(`div`,i)}var o=n(r,[[`render`,a]]);export{o as t};

@@ -1,0 +1,1 @@
+import{Ft as e,Nt as t,qt as n}from"./TestTag-DPYCeo4W.js";function r(r,i){function a(){r.value?.querySelector(`[aria-pressed="true"]`)?.scrollIntoView({block:`nearest`,inline:`nearest`})}e(a),n(i,()=>t(a))}export{r as t};

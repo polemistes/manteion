@@ -1,0 +1,1 @@
+import{B as e,_t as t,un as n}from"./TestTag-DPYCeo4W.js";function r(r){return t(()=>!n(r)||!!e(r)?.closest(`form`))}export{r as t};
