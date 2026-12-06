@@ -90,7 +90,7 @@ class ConversationController extends Controller
                 'is_me' => $member->user_id === $user->id,
             ]),
             'messages' => fn () => $conversation->messages()
-                ->with(['sender', 'reactions', 'seenBy', 'pictures'])
+                ->with(MessageSummary::RELATIONS)
                 ->latest('id')
                 ->limit(ConversationMessageController::PAGE_SIZE)
                 ->get()

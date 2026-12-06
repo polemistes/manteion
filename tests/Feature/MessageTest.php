@@ -144,6 +144,7 @@ test('a message sent as JSON comes back as the thread shows it', function () {
         'can_report' => false,
         'reactions' => [],
         'seen_by' => [],
+        'reply_to' => null,
     ]]);
 });
 

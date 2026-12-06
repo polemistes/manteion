@@ -18,10 +18,11 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property string $body
  * @property bool $is_deleted
+ * @property int|null $reply_to_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['conversation_id', 'user_id', 'body', 'is_deleted'])]
+#[Fillable(['conversation_id', 'user_id', 'body', 'is_deleted', 'reply_to_id'])]
 class Message extends Model
 {
     /** @use HasFactory<MessageFactory> */
@@ -74,6 +75,17 @@ class Message extends Model
     public function sender(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * The message this one answers, in the same conversation (see
+     * StoreMessageRequest).
+     *
+     * @return BelongsTo<Message, $this>
+     */
+    public function replyTo(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reply_to_id');
     }
 
     /**

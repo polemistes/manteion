@@ -53,7 +53,7 @@ class ConversationMessageController extends Controller
             'after' => ['required_without:before', 'integer'],
         ]);
 
-        $query = $conversation->messages()->with(['sender', 'reactions', 'seenBy', 'pictures']);
+        $query = $conversation->messages()->with(MessageSummary::RELATIONS);
 
         if ($request->filled('after')) {
             $messages = $query
@@ -82,7 +82,8 @@ class ConversationMessageController extends Controller
     }
 
     /**
-     * Save the message (and its pictures, on the private disk) and tell
+     * Save the message (and its pictures, on the private disk; and which
+     * earlier message it answers, if it does) and tell
      * everyone: the open thread over the
      * conversation channel, every recipient who has not muted it wherever
      * they are in the app (and their badges), and each recipient's devices
@@ -100,12 +101,13 @@ class ConversationMessageController extends Controller
             $message = $conversation->messages()->create([
                 'user_id' => $sender->id,
                 'body' => $request->validated('body') ?? '',
+                'reply_to_id' => $request->validated('reply_to_id'),
             ]);
             $message->addPictures($request->pictures(), "messages/{$conversation->id}");
 
             return $message;
         });
-        $message->load('pictures')
+        $message->load(['pictures', 'replyTo.sender', 'replyTo.pictures'])
             ->setRelation('conversation', $conversation)
             ->setRelation('sender', $sender)
             ->setRelation('reactions', (new Reaction)->newCollection())
