@@ -196,7 +196,9 @@
         "audienceNone": "Bare {host} kan se svaret ditt.",
         "failed": "Fikk ikke lagret svaret. Prøv igjen.",
         "done": "Ferdig",
-        "forwardsToo": "Når vennene dine kan se svaret ditt, blir arrangementet også videresendt til dem."
+        "forwardsToo": "Når vennene dine kan se svaret ditt, blir arrangementet også videresendt til dem, med mindre du slår av Videresendt.",
+        "remove": "Fjern svaret mitt",
+        "pressAgain": "Trykk en gang til for å trekke svaret tilbake"
     },
     "filters": {
         "title": "Filtre",
@@ -363,6 +365,8 @@
         "hint": "Vennene dine finner det under «Videresendt av venner».",
         "dialogTitle": "Videresendt av",
         "dialogHint": "Vennene dine som har videresendt det.",
-        "dialogEmpty": "Ingen av vennene dine videresender det lenger."
+        "dialogEmpty": "Ingen av vennene dine videresender det lenger.",
+        "undone": "Ikke lenger videresendt",
+        "undoneAnswerStays": "Svaret ditt står som før."
     }
 }

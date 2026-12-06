@@ -4,6 +4,8 @@ paths:
   - app/Http/Controllers/MessageSeenController.php
   - app/Http/Controllers/EventGuestController.php
   - app/Http/Controllers/UserProfileController.php
+  - app/Http/Controllers/EventForwardController.php
+  - app/Http/Controllers/EventAttendanceController.php
 ---
 
 # Controllers
@@ -22,3 +24,9 @@ GET events/{event}/guests returns the same people the event page shows the viewe
 
 ## A profile ends with Hosted events and Forwarded events
 Owner's decisions 2026-12-03: users/Show lists, after Friends and Speaks for, "Hosted events" (EventFeedQuery::ofOwner: their own, plus those they host as spokesperson of an organizer they are listed on; an unlisted spokesperson stays unnamed) and "Forwarded events" (EventFeedQuery::forwardedBy, upcoming, without anything they host). Forwards only reach friends, so the forwarded list is sent for a friend's profile or your own, never to someone who only follows them. A forwarded row names its host, "hosted by you" when the viewer hosts it personally (hosted_by_viewer).
+
+## Forwarded is a real switch: an answer forwards unless the forward was taken back
+Owner asked 2026-12-06 that unforwarding be possible (before, with an answer friends may see, the button only opened "who can see my answer"). This amends "Forwarding an event: derived, never widening, silent": an answer friends may see still forwards by itself, but DELETE events/{event}/forward now also sets event_attendees.forward_withheld on the user's answer (left otherwise untouched), and EventAttendee::scopeForwarding/forwards() leave such answers out; PUT lifts it again. The page gets forward.withheld and adds it to its own sum (Show.vue `forwarded`); the answer's reload list includes `forward`. The flag lives on the answer row, so it goes when an uninvited person's answer is removed (the row is deleted): a new answer forwards again (my choice, not the owner's).
+
+## An answer can be taken back; a row without an answer always means an open invitation
+Owner asked 2026-12-06 that an answer can be turned off. The chosen pill pressed again (RsvpControl is a reka ToggleGroup, not a radio group) or "Remove my answer" in a card's pill menu sends status no_response. For an invited guest the row goes back to no_response (invitation open again, counted as needing an answer); for anyone else the row is deleted, and no_response never creates a row, because a no_response row is shown as "Invited" in guest lists, calendars and filters. If the answer was the last thing that let them see the event, they are redirected to events.index instead of back to a 403.

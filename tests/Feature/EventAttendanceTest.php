@@ -138,3 +138,64 @@ test('the host is not going until they say so, and then answers like anyone else
     $this->actingAs($host)->get("/events/{$event->id}")
         ->assertInertia(fn ($page) => $page->where('myAttendance.status', AttendanceStatus::Interested->value));
 });
+
+test('an answer taken back takes someone who was not invited off the guest list', function () {
+    $host = User::factory()->create();
+    $guest = User::factory()->create();
+    $event = Event::factory()->public()->create(['user_id' => $host->id, 'starts_at' => now()->addWeek()]);
+
+    $this->actingAs($guest)->put("/events/{$event->id}/attendance", ['status' => 'attending', 'attendance_visibility' => 'everyone'])->assertRedirect();
+    $this->actingAs($guest)->from("/events/{$event->id}")
+        ->put("/events/{$event->id}/attendance", ['status' => 'no_response', 'attendance_visibility' => 'everyone'])
+        ->assertRedirect("/events/{$event->id}");
+
+    $this->assertDatabaseMissing('event_attendees', ['event_id' => $event->id, 'user_id' => $guest->id]);
+    $this->actingAs($host)->get("/events/{$event->id}")
+        ->assertInertia(fn ($page) => $page->where('attendees', []));
+    $this->actingAs($guest)->get("/events/{$event->id}")
+        ->assertInertia(fn ($page) => $page->where('myAttendance', null)->where('invitation', null));
+});
+
+test('an invited guest who takes their answer back is invited and unanswered again', function () {
+    $host = User::factory()->create();
+    $guest = User::factory()->create();
+    $event = Event::factory()->create(['user_id' => $host->id, 'starts_at' => now()->addWeek()]);
+    EventAttendee::factory()->create(['event_id' => $event->id, 'user_id' => $guest->id, 'invited_by_user_id' => $host->id]);
+
+    $this->actingAs($guest)->put("/events/{$event->id}/attendance", ['status' => 'not_attending', 'attendance_visibility' => 'friends'])->assertRedirect();
+    $this->actingAs($guest)->put("/events/{$event->id}/attendance", ['status' => 'no_response', 'attendance_visibility' => 'friends'])->assertRedirect();
+
+    $this->assertDatabaseHas('event_attendees', [
+        'event_id' => $event->id,
+        'user_id' => $guest->id,
+        'status' => AttendanceStatus::NoResponse->value,
+        'source' => AttendeeSource::Invited->value,
+        'attendance_visibility' => AttendanceVisibility::Friends->value,
+    ]);
+    $this->actingAs($guest)->get("/events/{$event->id}")
+        ->assertInertia(fn ($page) => $page
+            ->where('myAttendance.status', AttendanceStatus::NoResponse->value)
+            ->where('invitation.by.id', $host->id));
+});
+
+test('saying nothing about an event one never answered leaves no trace', function () {
+    $guest = User::factory()->create();
+    $event = Event::factory()->public()->create();
+
+    $this->actingAs($guest)->put("/events/{$event->id}/attendance", ['status' => 'no_response', 'attendance_visibility' => 'everyone'])->assertRedirect();
+
+    $this->assertDatabaseCount('event_attendees', 0);
+});
+
+test('someone whose answer was all that showed them the event is sent to the list once it is gone', function () {
+    $guest = User::factory()->create();
+    $event = Event::factory()->create();
+    EventAttendee::factory()->attending()->follower()->create(['event_id' => $event->id, 'user_id' => $guest->id]);
+
+    $this->actingAs($guest)->from("/events/{$event->id}")
+        ->put("/events/{$event->id}/attendance", ['status' => 'no_response', 'attendance_visibility' => 'everyone'])
+        ->assertRedirect('/events');
+
+    $this->assertDatabaseCount('event_attendees', 0);
+    $this->actingAs($guest)->get("/events/{$event->id}")->assertForbidden();
+});

@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { Check, ChevronDown, CircleQuestionMark, Eye, X } from '@lucide/vue';
+import {
+    Check,
+    ChevronDown,
+    CircleQuestionMark,
+    Eye,
+    Undo2,
+    X,
+} from '@lucide/vue';
 import {
     DropdownMenuItemIndicator,
     DropdownMenuRadioGroup,
@@ -14,8 +21,8 @@ import type { AttendanceStatus } from '@/events';
 
 /**
  * An answered event's status ("✓ Going ▾"): opens a menu with the three
- * answers and "Who can see my answer…". Unanswered it reads "Answer" in
- * terracotta, because it needs you.
+ * answers, "Who can see my answer…" and "Remove my answer". Unanswered it
+ * reads "Answer" in terracotta, because it needs you.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -123,5 +130,11 @@ const items = computed(() => [
         <MenuItem :icon="Eye" @select="emit('visibility')">{{
             t('events.rsvp.whoCanSee')
         }}</MenuItem>
+        <MenuItem
+            v-if="answered"
+            :icon="Undo2"
+            @select="model = 'no_response'"
+            >{{ t('events.rsvp.remove') }}</MenuItem
+        >
     </Menu>
 </template>

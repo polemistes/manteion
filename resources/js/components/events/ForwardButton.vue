@@ -12,57 +12,65 @@ import {
 /**
  * Forward / Forwarded beside the answer: forwards an open event to the
  * viewer's friends, who find it under "Forwarded by friends", and takes it
- * back. An answer friends may see forwards it already: then it shows
- * pressed, and pressing it asks who may see the answer instead (`answer`),
- * since hiding the answer is what stops that forward.
+ * back. An answer friends may see forwards it already, so it shows pressed
+ * then too (`forwarded` is the page's sum of both); pressing it off stops
+ * the forward and leaves the answer as it is (`answered` only words the
+ * toast).
  */
 const props = withDefaults(
     defineProps<{
         eventId: number;
-        byButton: boolean;
-        byAnswer: boolean;
+        forwarded: boolean;
+        answered?: boolean;
         /** In the phone's answer bar: the icon alone, with a spoken label. */
         iconOnly?: boolean;
     }>(),
-    { iconOnly: false },
+    { answered: false, iconOnly: false },
 );
-
-const emit = defineEmits<{ answer: [] }>();
 
 const { t } = useI18n();
 
-const byButton = ref(props.byButton);
+const pressed = ref(props.forwarded);
 
 watch(
-    () => props.byButton,
+    () => props.forwarded,
     (value) => {
-        byButton.value = value;
+        pressed.value = value;
     },
 );
 
-const pressed = computed(() => byButton.value || props.byAnswer);
 const label = computed(() =>
     pressed.value ? t('events.forward.forwarded') : t('events.forward.forward'),
 );
 
-function send(on: boolean, tell: boolean): void {
-    byButton.value = on;
+function press(): void {
+    const on = !pressed.value;
+
+    pressed.value = on;
 
     const options = {
         preserveScroll: true,
         preserveState: true,
         only: ['forward'],
         onSuccess: () => {
-            if (on && tell) {
-                toast({
-                    title: t('events.forward.done'),
-                    description: t('events.forward.hint'),
-                    icon: Forward,
-                });
-            }
+            toast(
+                on
+                    ? {
+                          title: t('events.forward.done'),
+                          description: t('events.forward.hint'),
+                          icon: Forward,
+                      }
+                    : {
+                          title: t('events.forward.undone'),
+                          description: props.answered
+                              ? t('events.forward.undoneAnswerStays')
+                              : undefined,
+                          icon: Forward,
+                      },
+            );
         },
         onError: () => {
-            byButton.value = !on;
+            pressed.value = !on;
             toastError(t('settings.saveFailed'));
         },
     };
@@ -72,22 +80,6 @@ function send(on: boolean, tell: boolean): void {
     } else {
         router.delete(unforwardEvent(props.eventId).url, options);
     }
-}
-
-function press(): void {
-    if (props.byAnswer) {
-        // A press means "stop forwarding": the button's own forward goes at
-        // once, the answer's through who may see it.
-        if (byButton.value) {
-            send(false, false);
-        }
-
-        emit('answer');
-
-        return;
-    }
-
-    send(!byButton.value, true);
 }
 </script>
 

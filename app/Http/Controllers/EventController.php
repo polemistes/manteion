@@ -314,12 +314,14 @@ class EventController extends Controller
                 'attendance_visibility' => $attendee->attendance_visibility->value,
             ],
             // The Forward button: whether it may forward, whether the
-            // viewer pressed it, and whether their answer forwards already
-            // (then the button shows pressed and opens who sees the answer).
+            // viewer pressed it, whether their answer forwards already
+            // (the button shows pressed then too), and whether they took
+            // the forward back, so that an answer no longer forwards.
             'forward' => [
                 'can' => $event->isForwardableBy($viewer),
                 'by_button' => $viewer->forwardedEvents()->whereKey($event->id)->exists(),
                 'by_answer' => $attendee?->forwards() ?? false,
+                'withheld' => $attendee->forward_withheld ?? false,
             ],
             'invitation' => $this->pendingInvitation($attendee),
             'attendees' => $visibleAttendees

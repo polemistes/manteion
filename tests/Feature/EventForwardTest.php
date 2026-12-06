@@ -75,22 +75,64 @@ test('the event page says whether the viewer may forward it and whether they do'
 
     $forward = fn (User $user, Event $event) => $this->actingAs($user)->get("/events/{$event->id}")->viewData('page')['props']['forward'];
 
-    expect($forward($host, $event))->toBe(['can' => false, 'by_button' => false, 'by_answer' => false])
-        ->and($forward($viewer, $private))->toBe(['can' => false, 'by_button' => false, 'by_answer' => false])
-        ->and($forward($viewer, $event))->toBe(['can' => true, 'by_button' => false, 'by_answer' => false]);
+    expect($forward($host, $event))->toBe(['can' => false, 'by_button' => false, 'by_answer' => false, 'withheld' => false])
+        ->and($forward($viewer, $private))->toBe(['can' => false, 'by_button' => false, 'by_answer' => false, 'withheld' => false])
+        ->and($forward($viewer, $event))->toBe(['can' => true, 'by_button' => false, 'by_answer' => false, 'withheld' => false]);
 
     $viewer->forwardedEvents()->attach($event->id);
-    expect($forward($viewer, $event))->toBe(['can' => true, 'by_button' => true, 'by_answer' => false]);
+    expect($forward($viewer, $event))->toBe(['can' => true, 'by_button' => true, 'by_answer' => false, 'withheld' => false]);
 
     $viewer->forwardedEvents()->detach($event->id);
     $answer = EventAttendee::factory()->attending()->visibility(AttendanceVisibility::Friends)->create(['event_id' => $event->id, 'user_id' => $viewer->id, 'source' => AttendeeSource::Follower]);
-    expect($forward($viewer, $event))->toBe(['can' => true, 'by_button' => false, 'by_answer' => true]);
+    expect($forward($viewer, $event))->toBe(['can' => true, 'by_button' => false, 'by_answer' => true, 'withheld' => false]);
 
     $answer->update(['attendance_visibility' => AttendanceVisibility::None]);
     expect($forward($viewer, $event)['by_answer'])->toBeFalse();
 
     $answer->update(['attendance_visibility' => AttendanceVisibility::Everyone, 'status' => AttendanceStatus::NoResponse]);
     expect($forward($viewer, $event)['by_answer'])->toBeFalse();
+});
+
+test('a forward is taken back while the answer stands, and given again', function () {
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+    $event = Event::factory()->public()->create();
+    $answer = EventAttendee::factory()->attending()->visibility(AttendanceVisibility::Friends)->create(['event_id' => $event->id, 'user_id' => $viewer->id, 'source' => AttendeeSource::Follower]);
+    $viewer->forwardedEvents()->attach($event->id);
+
+    $forward = fn () => $this->actingAs($viewer)->get("/events/{$event->id}")->viewData('page')['props']['forward'];
+    $forwarders = fn () => $this->actingAs($friend)->getJson("/events/{$event->id}/forwarders")->json('people.*.id');
+
+    expect($forwarders())->toBe([$viewer->id]);
+
+    $this->actingAs($viewer)->delete("/events/{$event->id}/forward")->assertRedirect();
+
+    expect($forward())->toBe(['can' => true, 'by_button' => false, 'by_answer' => false, 'withheld' => true])
+        ->and($forwarders())->toBe([])
+        ->and(EventAttendee::query()->forwarding()->where('event_id', $event->id)->count())->toBe(0)
+        ->and($answer->fresh())->status->toBe(AttendanceStatus::Attending)->attendance_visibility->toBe(AttendanceVisibility::Friends);
+
+    // Another answer does not bring the forward back by itself.
+    $this->actingAs($viewer)->put("/events/{$event->id}/attendance", ['status' => 'interested', 'attendance_visibility' => 'everyone'])->assertRedirect();
+
+    expect($forward()['by_answer'])->toBeFalse()->and($forwarders())->toBe([]);
+
+    $this->actingAs($viewer)->put("/events/{$event->id}/forward")->assertRedirect();
+
+    expect($forward())->toBe(['can' => true, 'by_button' => true, 'by_answer' => true, 'withheld' => false])
+        ->and($forwarders())->toBe([$viewer->id]);
+});
+
+test('taking a forward back without an answer leaves nothing behind', function () {
+    $viewer = User::factory()->create();
+    $event = Event::factory()->public()->create();
+    $viewer->forwardedEvents()->attach($event->id);
+
+    $this->actingAs($viewer)->delete("/events/{$event->id}/forward")->assertRedirect();
+
+    $this->assertDatabaseCount('event_forwards', 0);
+    $this->assertDatabaseCount('event_attendees', 0);
 });
 
 test('the forwarders are the viewer’s friends who forward it, by button or shown answer, names only', function () {

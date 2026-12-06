@@ -7,7 +7,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/js/routes/**, resources/js/actions/** | .ai/rules/actions.md |
 | android/** | .ai/rules/android.md |
 | bootstrap/app.php | .ai/rules/bootstrap.md |
-| app/Http/Controllers/EventController.php, app/Http/Controllers/MessageSeenController.php, app/Http/Controllers/EventGuestController.php, app/Http/Controllers/UserProfileController.php | .ai/rules/controllers.md |
+| app/Http/Controllers/EventController.php, app/Http/Controllers/MessageSeenController.php, app/Http/Controllers/EventGuestController.php, app/Http/Controllers/UserProfileController.php, app/Http/Controllers/EventForwardController.php, app/Http/Controllers/EventAttendanceController.php | .ai/rules/controllers.md |
 | resources/css/app.css | .ai/rules/css.md |
 | app/Enums/EventTimeZoneMode.php, app/Enums/EventVisibility.php | .ai/rules/enums.md |
 | database/factories/UserFactory.php | .ai/rules/factories.md |

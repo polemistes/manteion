@@ -21,11 +21,12 @@ use Illuminate\Support\Collection;
  * @property int|null $invited_by_user_id
  * @property AttendanceStatus $status
  * @property AttendanceVisibility $attendance_visibility
+ * @property bool $forward_withheld
  * @property AttendeeSource $source
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['event_id', 'user_id', 'invited_by_user_id', 'status', 'attendance_visibility', 'source'])]
+#[Fillable(['event_id', 'user_id', 'invited_by_user_id', 'status', 'attendance_visibility', 'forward_withheld', 'source'])]
 class EventAttendee extends Model
 {
     /** @use HasFactory<EventAttendeeFactory> */
@@ -36,6 +37,7 @@ class EventAttendee extends Model
         return [
             'status' => AttendanceStatus::class,
             'attendance_visibility' => AttendanceVisibility::class,
+            'forward_withheld' => 'boolean',
             'source' => AttendeeSource::class,
         ];
     }
@@ -84,8 +86,9 @@ class EventAttendee extends Model
     /**
      * Answers that forward the event to the attendee's friends: any answer
      * given (not "no response") that friends may see, that is, shown to
-     * everyone or to friends. The same rule as isVisibleGiven() for a
-     * viewer who is the attendee's friend.
+     * everyone or to friends (the same rule as isVisibleGiven() for a
+     * viewer who is the attendee's friend), unless the attendee took the
+     * forward back (forward_withheld, see EventForwardController).
      *
      * @param  Builder<EventAttendee>  $query
      * @return Builder<EventAttendee>
@@ -93,13 +96,15 @@ class EventAttendee extends Model
     protected function scopeForwarding(Builder $query): Builder
     {
         return $query->whereIn('status', [AttendanceStatus::Attending, AttendanceStatus::Interested, AttendanceStatus::NotAttending])
-            ->whereIn('attendance_visibility', [AttendanceVisibility::Everyone, AttendanceVisibility::Friends]);
+            ->whereIn('attendance_visibility', [AttendanceVisibility::Everyone, AttendanceVisibility::Friends])
+            ->where('forward_withheld', false);
     }
 
     /** Whether this answer forwards the event (see scopeForwarding). */
     public function forwards(): bool
     {
         return $this->status !== AttendanceStatus::NoResponse
-            && $this->attendance_visibility !== AttendanceVisibility::None;
+            && $this->attendance_visibility !== AttendanceVisibility::None
+            && ! $this->forward_withheld;
     }
 }

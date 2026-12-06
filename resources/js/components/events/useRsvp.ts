@@ -33,26 +33,31 @@ export function useRsvp(options: {
     );
     const saving = ref(false);
 
-    // The server's answer wins once a refresh brings it.
+    // The server's answer wins once a refresh brings it. With the answer
+    // taken back there may be nothing left on the server: who may see the
+    // next one then stays as it was chosen here.
     watch(options.initial, (next) => {
         if (!saving.value) {
             status.value = next.status;
-            visibility.value = next.visibility ?? 'everyone';
+            visibility.value = next.visibility ?? visibility.value;
         }
     });
 
     function confirmation(next: AttendanceStatus | null): {
         title: string;
-        description: string;
+        description?: string;
     } {
+        // No answer, nobody to see it.
+        if (next === null || next === 'no_response') {
+            return { title: t('events.rsvp.savedNoAnswer') };
+        }
+
         const title =
             next === 'attending'
                 ? t('events.rsvp.savedGoing')
                 : next === 'interested'
                   ? t('events.rsvp.savedMaybe')
-                  : next === 'not_attending'
-                    ? t('events.rsvp.savedCantGo')
-                    : t('events.rsvp.savedNoAnswer');
+                  : t('events.rsvp.savedCantGo');
         const hosting = options.isHost?.() ?? false;
         const audience =
             visibility.value === 'friends'

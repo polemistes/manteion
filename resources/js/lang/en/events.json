@@ -196,7 +196,9 @@
         "audienceNone": "Only {host} can see your answer.",
         "failed": "Couldn’t save your answer. Try again.",
         "done": "Done",
-        "forwardsToo": "When your friends can see your answer, the event is also forwarded to them."
+        "forwardsToo": "When your friends can see your answer, the event is also forwarded to them, unless you turn Forwarded off.",
+        "remove": "Remove my answer",
+        "pressAgain": "Press again to take your answer back"
     },
     "filters": {
         "title": "Filters",
@@ -363,6 +365,8 @@
         "hint": "Your friends find it under “Forwarded by friends”.",
         "dialogTitle": "Forwarded by",
         "dialogHint": "Your friends who forwarded it.",
-        "dialogEmpty": "None of your friends forwards it any more."
+        "dialogEmpty": "None of your friends forwards it any more.",
+        "undone": "No longer forwarded",
+        "undoneAnswerStays": "Your answer stays as it is."
     }
 }

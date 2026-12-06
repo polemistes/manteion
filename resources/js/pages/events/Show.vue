@@ -107,7 +107,12 @@ const props = defineProps<{
     } | null;
     invitation: EventInvitation | null;
     /** The Forward button (EventController::show). */
-    forward: { can: boolean; by_button: boolean; by_answer: boolean };
+    forward: {
+        can: boolean;
+        by_button: boolean;
+        by_answer: boolean;
+        withheld: boolean;
+    };
     attendees: { id: number; user: Person; status: string }[];
     comments: EventCommentItem[];
     inviteCandidates: Person[];
@@ -166,7 +171,7 @@ const rsvp = useRsvp({
         status: props.myAttendance?.status ?? null,
         visibility: props.myAttendance?.attendance_visibility ?? null,
     }),
-    reload: ['event', 'attendees', 'myAttendance', 'invitation'],
+    reload: ['event', 'attendees', 'myAttendance', 'invitation', 'forward'],
 });
 
 const status = computed({
@@ -205,13 +210,19 @@ const visibilityLabels = computed(() => ({
     }[rsvp.visibility.value],
 }));
 
-// An answer friends may see forwards the event already (as
-// EventAttendee::forwards), following the answer as it changes here.
-const answerForwards = computed(
+const answered = computed(
+    () => rsvp.status.value !== null && rsvp.status.value !== 'no_response',
+);
+
+// Forwarded with the button, or by an answer friends may see (as
+// EventAttendee::forwards, following the answer as it changes here) unless
+// the viewer took that forward back.
+const forwarded = computed(
     () =>
-        rsvp.status.value !== null &&
-        rsvp.status.value !== 'no_response' &&
-        rsvp.visibility.value !== 'none',
+        props.forward.by_button ||
+        (answered.value &&
+            rsvp.visibility.value !== 'none' &&
+            !props.forward.withheld),
 );
 
 const visibilityOpen = ref(false);
@@ -756,9 +767,8 @@ function searchable(): void {
                         <ForwardButton
                             v-if="props.forward.can"
                             :event-id="props.event.id"
-                            :by-button="props.forward.by_button"
-                            :by-answer="answerForwards"
-                            @answer="visibilityOpen = true"
+                            :forwarded="forwarded"
+                            :answered="answered"
                         />
                     </div>
                 </section>
@@ -921,9 +931,8 @@ function searchable(): void {
                 v-if="props.forward.can"
                 icon-only
                 :event-id="props.event.id"
-                :by-button="props.forward.by_button"
-                :by-answer="answerForwards"
-                @answer="visibilityOpen = true"
+                :forwarded="forwarded"
+                :answered="answered"
             />
         </div>
     </div>
