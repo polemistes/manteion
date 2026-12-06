@@ -7,6 +7,7 @@ paths:
   - resources/js/components/events/InviteDialog.vue
   - resources/js/pages/events/Index.vue
   - 'resources/js/components/**'
+  - resources/js/pages/events/All.vue
 ---
 
 # Maps
@@ -31,3 +32,6 @@ Owner's decisions 2026-12-03: no filter bar, no week kicker or lede over the lis
 
 ## A text button that should wrap needs shrink min-w-0
 resources/css/app.css gives every button flex-shrink: 0 on purpose, so buttons never squash. A button whose text should wrap inside a flex row (e.g. the card's "Forwarded by 3 of your friends") overflows its padding unless it carries `min-w-0 shrink`.
+
+## A picked place is stored, "Near me" never is
+Owner's decision 2026-12-06 (privacy). A place chosen by search for the everyone list is stored with the account (label and a point rounded to 3 decimals, about 100 m) until cleared in the list or in Settings → Events, and the privacy notice says so. "Near me" stores only the choice where=near_me: the device's position is asked for on each visit and sent as near_lat/near_lng, used for that request and never written. A refused position on a visit shows anywhere for that visit (toast); refused while choosing in the dialog, nothing changes.
