@@ -491,6 +491,28 @@ test('forwarded brings in strangers’ open events a friend answered visibly or 
     expect(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$answered->id, $searchable->id, $inFeed->id]);
 });
 
+test('someone who answered an event a friend forwarded keeps it when the forward is taken back', function () {
+    [$viewer, $friend, $stranger] = viewerFriendAndStranger();
+    $event = Event::factory()->public()->create(['user_id' => $stranger->id, 'starts_at' => now()->addDay()]);
+    $this->actingAs($friend)->put("/events/{$event->id}/attendance", ['status' => 'attending', 'attendance_visibility' => 'friends'])->assertRedirect();
+
+    // Found through the friend's forward only, then answered.
+    expect(listedEventIds($viewer))->toBe([])
+        ->and(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([$event->id]);
+    $this->actingAs($viewer)->put("/events/{$event->id}/attendance", ['status' => 'interested', 'attendance_visibility' => 'everyone'])->assertRedirect();
+
+    $this->actingAs($friend)->delete("/events/{$event->id}/forward")->assertRedirect();
+
+    // No longer forwarded, but the answer keeps it in the list and open,
+    // even if strangers' public events stop being open to everyone.
+    config(['events.public_open_to_all' => false]);
+    expect(listedEventIds($viewer, 'owner_filter[]=forwarded'))->toBe([])
+        ->and(listedEventIds($viewer))->toBe([$event->id]);
+    $this->actingAs($viewer)->get("/events/{$event->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('myAttendance.status', 'interested'));
+});
+
 test('forwarded never brings in a private event, a forward by a followed non-friend, or with the switch off a stranger’s public event', function () {
     [$viewer, $friend, $stranger] = viewerFriendAndStranger();
     $followed = User::factory()->create();
