@@ -3,8 +3,11 @@ import { Link, router } from '@inertiajs/vue3';
 import { MapPin } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useHideHost } from '@/components/events/hideHost';
+import type { HiddenHost } from '@/components/events/hideHost';
 import SettingsGroup from '@/components/settings/SettingsGroup.vue';
 import SettingsLayout from '@/components/settings/SettingsLayout.vue';
+import Avatar from '@/components/ui/Avatar.vue';
 import Button from '@/components/ui/Button.vue';
 import ListRow from '@/components/ui/ListRow.vue';
 import SwitchRow from '@/components/ui/SwitchRow.vue';
@@ -20,16 +23,34 @@ interface EventListSettings {
     forwards_in_list: boolean;
 }
 
+interface HiddenPerson {
+    id: number;
+    name: string;
+    username: string;
+    avatar_url: string | null;
+    all: boolean;
+    categories: { slug: string; name: string }[];
+}
+
+interface HiddenOrganizer {
+    id: number;
+    name: string;
+    handle: string;
+    avatar_url: string | null;
+}
+
 /**
  * What the two event lists show: whether friends' forwards are in the
- * contacts list, and the place the everyone list looks near. Each change
+ * contacts list, the place the everyone list looks near, and whose events
+ * the person hides (people wholly or some kinds, organizers). Each change
  * saves at once.
  */
 const props = defineProps<{
     eventListSettings: EventListSettings;
+    hiddenHosts: { people: HiddenPerson[]; organizers: HiddenOrganizer[] };
 }>();
 
-const { t } = useI18n();
+const { t, te } = useI18n();
 
 const forwards = ref(props.eventListSettings.forwards_in_list);
 
@@ -87,6 +108,34 @@ const placeText = computed(() => {
 function clearPlace(): void {
     save({ where: 'anywhere' }, () => {});
 }
+
+const { setHidden } = useHideHost(['hiddenHosts']);
+
+const hasHidden = computed(
+    () =>
+        props.hiddenHosts.people.length > 0 ||
+        props.hiddenHosts.organizers.length > 0,
+);
+
+function personHidden(person: HiddenPerson): string {
+    if (person.all) {
+        return t('settings.events.hidden.all');
+    }
+
+    return t('settings.events.hidden.some', {
+        categories: person.categories
+            .map((category) =>
+                te(`categories.${category.slug}`)
+                    ? t(`categories.${category.slug}`)
+                    : category.name,
+            )
+            .join(', '),
+    });
+}
+
+function showAgain(host: HiddenHost, undoable: boolean): void {
+    setHidden(host, false, undoable);
+}
 </script>
 
 <template>
@@ -134,6 +183,91 @@ function clearPlace(): void {
                         @click="clearPlace"
                     >
                         {{ t('settings.events.place.clear') }}
+                    </Button>
+                </template>
+            </ListRow>
+        </SettingsGroup>
+
+        <SettingsGroup :label="t('settings.events.hidden.label')">
+            <p
+                v-if="!hasHidden"
+                class="px-4 py-3.5 text-meta text-pretty text-ink-muted"
+            >
+                {{ t('settings.events.hidden.none') }}
+            </p>
+            <ListRow
+                v-for="person in props.hiddenHosts.people"
+                :key="`person-${person.id}`"
+                :title="person.name"
+                :sub="personHidden(person)"
+                :inset="74"
+            >
+                <template #leading>
+                    <Avatar
+                        :name="person.name"
+                        :src="person.avatar_url"
+                        :size="44"
+                        decorative
+                    />
+                </template>
+                <template #trailing>
+                    <Button
+                        size="sm"
+                        :aria-label="
+                            t('settings.events.hidden.showAgainLabel', {
+                                name: person.name,
+                            })
+                        "
+                        @click="
+                            showAgain(
+                                {
+                                    kind: 'person',
+                                    id: person.id,
+                                    name: person.name,
+                                },
+                                person.all,
+                            )
+                        "
+                    >
+                        {{ t('settings.events.hidden.showAgain') }}
+                    </Button>
+                </template>
+            </ListRow>
+            <ListRow
+                v-for="organizer in props.hiddenHosts.organizers"
+                :key="`organizer-${organizer.id}`"
+                :title="organizer.name"
+                :sub="t('settings.events.hidden.organizer')"
+                :inset="74"
+            >
+                <template #leading>
+                    <Avatar
+                        :name="organizer.name"
+                        :src="organizer.avatar_url"
+                        :size="44"
+                        decorative
+                    />
+                </template>
+                <template #trailing>
+                    <Button
+                        size="sm"
+                        :aria-label="
+                            t('settings.events.hidden.showAgainLabel', {
+                                name: organizer.name,
+                            })
+                        "
+                        @click="
+                            showAgain(
+                                {
+                                    kind: 'organizer',
+                                    id: organizer.id,
+                                    name: organizer.name,
+                                },
+                                true,
+                            )
+                        "
+                    >
+                        {{ t('settings.events.hidden.showAgain') }}
                     </Button>
                 </template>
             </ListRow>

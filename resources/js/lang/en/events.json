@@ -122,7 +122,9 @@
         "guestGroupHint": "Next time you can invite the whole group at once. Change it under Contacts.",
         "guestGroupName": "Group name",
         "guestGroupSave": "Save group",
-        "guestGroupSaved": "Group saved"
+        "guestGroupSaved": "Group saved",
+        "hideHost": "Hide events from {name}",
+        "showHost": "Show events from {name} again"
     },
     "tabs": {
         "label": "Whose events",
@@ -429,5 +431,10 @@
         "dialogEmpty": "None of your friends forwards it any more.",
         "undone": "No longer forwarded",
         "undoneAnswerStays": "Your answer stays as it is."
+    },
+    "hideHost": {
+        "hidden": "Events from {name} are hidden",
+        "hiddenBody": "They leave both your lists. Invitations still show.",
+        "shown": "Events from {name} show again"
     }
 }

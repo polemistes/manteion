@@ -402,10 +402,10 @@ class PersonalDataExport
     }
 
     /**
-     * Whose events (all, or one category) and whose leaflets the user keeps
-     * out of their feeds.
+     * Whose events (all, or one category), whose leaflets and which
+     * organizers' events the user keeps out of their feeds.
      *
-     * @return array{events: list<array<string, mixed>>, leaflets: list<array{name: string, username: string}>}
+     * @return array{events: list<array<string, mixed>>, leaflets: list<array{name: string, username: string}>, organizers: list<array<string, mixed>>}
      */
     private function mutes(): array
     {
@@ -418,6 +418,12 @@ class PersonalDataExport
                 ])->all()),
             'leaflets' => array_values($this->user->leafletMutedContacts()->get()
                 ->map(fn (User $contact) => $this->person($contact))->all()),
+            'organizers' => array_values($this->user->mutedOrganizers()->get()
+                ->map(fn (Organizer $organizer) => [
+                    'name' => $organizer->name,
+                    'handle' => $organizer->handle,
+                    'since' => $this->plain($organizer->pivot->created_at ?? null),
+                ])->all()),
         ];
     }
 

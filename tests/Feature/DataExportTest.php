@@ -8,6 +8,7 @@ use App\Models\EventImage;
 use App\Models\Friendship;
 use App\Models\Leaflet;
 use App\Models\Message;
+use App\Models\Organizer;
 use App\Models\Picture;
 use App\Models\ProblemReport;
 use App\Models\User;
@@ -115,4 +116,17 @@ test('the export holds what the person keeps for their event lists', function ()
         'tags' => ['music'],
         'forwards_in_list' => false,
     ]);
+});
+
+test('the export lists the organizers whose events the person hides', function () {
+    $user = User::factory()->create();
+    $organizer = Organizer::factory()->runBy(User::factory()->create())->create(['name' => 'Kafé Hærverk', 'handle' => 'haerverk']);
+    $user->mutedOrganizers()->attach($organizer->id);
+
+    $organizers = downloadExport($user)['data']['mutes']['organizers'];
+
+    expect($organizers)->toHaveCount(1)
+        ->and($organizers[0]['name'])->toBe('Kafé Hærverk')
+        ->and($organizers[0]['handle'])->toBe('haerverk')
+        ->and($organizers[0]['since'])->toMatch('/^\d{4}-\d{2}-\d{2}T/');
 });

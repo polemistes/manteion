@@ -26,14 +26,20 @@ test('a user can set and replace their tag preference for a friend', function ()
     $this->assertDatabaseHas('contact_tag_preferences', ['user_id' => $user->id, 'contact_user_id' => $friend->id, 'tag_id' => $sports->id]);
 });
 
-test('a user cannot set a tag preference for someone who is neither a friend nor followed', function () {
+test('a user can mute a stranger, but not themselves', function () {
     $user = User::factory()->create();
     $stranger = User::factory()->create();
     $tag = Tag::factory()->create();
 
     $this->actingAs($user)
-        ->put("/contacts/{$stranger->id}/tag-preferences", ['tag_ids' => [$tag->id]])
+        ->put("/contacts/{$user->id}/tag-preferences", ['mute_all' => true])
         ->assertForbidden();
+    $this->assertDatabaseCount('contact_tag_preferences', 0);
+
+    $this->actingAs($user)
+        ->put("/contacts/{$stranger->id}/tag-preferences", ['tag_ids' => [$tag->id]])
+        ->assertRedirect();
+    $this->assertDatabaseHas('contact_tag_preferences', ['user_id' => $user->id, 'contact_user_id' => $stranger->id, 'tag_id' => $tag->id]);
 });
 
 test('a user can set a tag preference for someone they follow', function () {

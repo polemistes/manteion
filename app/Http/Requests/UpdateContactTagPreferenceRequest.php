@@ -6,14 +6,18 @@ use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
+/**
+ * Muting some or all of someone's events: anyone but oneself, also a host
+ * the user has no connection to, whose public events reach them through
+ * the list From everyone or a friend's forward.
+ */
 class UpdateContactTagPreferenceRequest extends FormRequest
 {
     public function authorize(): bool
     {
         $contact = $this->route('contact');
 
-        return $contact instanceof User
-            && ($this->user()->isFriendsWith($contact) || $this->user()->isFollowing($contact));
+        return $contact instanceof User && ! $this->user()->is($contact);
     }
 
     /**

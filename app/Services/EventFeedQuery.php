@@ -47,11 +47,12 @@ class EventFeedQuery
      * The events directly connected to the viewer: their own, those they
      * have an attendee row for (invited, or responded to), their
      * organizers', and public ones from the organizers, friends and people
-     * they follow, minus contacts they muted fully, and minus events tagged
-     * with something they muted for that contact. A friend counts as
-     * followed: muting is how a friend's events are kept out.
-     * An attendee row always wins over a mute: an explicit invitation is
-     * never hidden.
+     * they follow, minus contacts they muted fully, minus events tagged
+     * with something they muted for that contact, and minus organizers they
+     * muted. A friend counts as followed: muting is how a friend's events
+     * are kept out. An attendee row always wins over a mute (an explicit
+     * invitation is never hidden), and a spokesperson always sees their
+     * own organizers' events.
      * Friends' forwards are not here: connected() adds them.
      *
      * @return Builder<Event>
@@ -269,10 +270,11 @@ class EventFeedQuery
             ->orWhereHas('attendees', fn (Builder $attendees) => $attendees->where('user_id', $viewerId))
             // A spokesperson sees everything of their organizers.
             ->orWhereIn('organizer_id', $organizerIds)
-            // An organizer's public events reach whoever follows it.
-            ->orWhere(fn (Builder $query) => $query
+            // An organizer's public events reach whoever follows it, unless
+            // they muted it.
+            ->orWhere(fn (Builder $query) => $this->whereOrganizerNotMuted($query
                 ->whereIn('visibility', [EventVisibility::Public->value, EventVisibility::Searchable->value])
-                ->whereIn('organizer_id', DB::table('organizer_follows')->select('organizer_id')->where('user_id', $viewerId)))
+                ->whereIn('organizer_id', DB::table('organizer_follows')->select('organizer_id')->where('user_id', $viewerId))))
             // A person's public events reach their friends and the people
             // following them.
             ->orWhere(fn (Builder $query) => $this->whereHostNotMuted($query
@@ -322,8 +324,8 @@ class EventFeedQuery
 
     /**
      * A public or searchable event that one of the viewer's friends
-     * forwards, unless it is hosted by a person the viewer muted (an
-     * attendee row still wins). A private event never travels this way,
+     * forwards, unless it is hosted by a person or an organizer the viewer
+     * muted (an attendee row still wins). A private event never travels this way,
      * even though an answer to one may "forward" (EventAttendee::scopeForwarding).
      *
      * @param  Builder<Event>  $query
@@ -335,15 +337,15 @@ class EventFeedQuery
         $query->whereIn('visibility', [EventVisibility::Public->value, EventVisibility::Searchable->value])
             ->where(fn (Builder $query) => $this->whereForwardedBy($query, $this->friendIds()))
             ->where(fn (Builder $query) => $query
-                ->whereNotNull('organizer_id')
-                ->orWhere(fn (Builder $query) => $this->whereHostNotMuted($query))
+                ->where(fn (Builder $query) => $this->whereNoMutedHost($query))
                 ->orWhereHas('attendees', fn (Builder $attendees) => $attendees->where('user_id', $viewerId)));
     }
 
     /**
      * The conditions of reachable(): connected(), or open to everyone and
-     * not hosted by a person the viewer muted. An organizer is not a
-     * person: its events are not muted, as in visible().
+     * not hosted by a person or an organizer the viewer muted. Muting a
+     * person does not hide their organizer's events, nor the other way
+     * round.
      *
      * @param  Builder<Event>  $query
      */
@@ -352,9 +354,34 @@ class EventFeedQuery
         $query->where(fn (Builder $query) => $this->whereConnected($query))
             ->orWhere(fn (Builder $query) => $query
                 ->whereIn('visibility', EventVisibility::openToAllValues())
-                ->where(fn (Builder $query) => $query
-                    ->whereNotNull('organizer_id')
-                    ->orWhere(fn (Builder $query) => $this->whereHostNotMuted($query))));
+                ->where(fn (Builder $query) => $this->whereNoMutedHost($query)));
+    }
+
+    /**
+     * Leaves out an event whose host the viewer muted: its organizer for an
+     * organizer's event, otherwise the person who made it (wholly, or for
+     * one of the event's categories).
+     *
+     * @param  Builder<Event>  $query
+     */
+    private function whereNoMutedHost(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $this->whereOrganizerNotMuted($query->whereNotNull('organizer_id')))
+            ->orWhere(fn (Builder $query) => $this->whereHostNotMuted($query->whereNull('organizer_id')));
+    }
+
+    /**
+     * Leaves out an event of an organizer the viewer muted. Only for events
+     * with an organizer: a NOT IN on an empty organizer_id matches nothing.
+     *
+     * @param  Builder<Event>  $query
+     * @return Builder<Event>
+     */
+    private function whereOrganizerNotMuted(Builder $query): Builder
+    {
+        return $query->whereNotIn('organizer_id', DB::table('organizer_mutes')
+            ->select('organizer_id')
+            ->where('user_id', $this->viewer->id));
     }
 
     /**

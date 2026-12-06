@@ -15,6 +15,7 @@ use App\Http\Requests\StoreEventRequest;
 use App\Http\Requests\UpdateEventRequest;
 use App\Jobs\NotifyFollowersOfEvent;
 use App\Models\ContactGroup;
+use App\Models\ContactTagPreference;
 use App\Models\Event;
 use App\Models\EventAttendee;
 use App\Models\EventComment;
@@ -400,6 +401,23 @@ class EventController extends Controller
         return redirect()->to(route('events.show', $event).'#invite');
     }
 
+    /**
+     * Whether $viewer muted the event's host: its organizer, or for a
+     * person's own event, all of that person's events.
+     */
+    private function hidesHost(User $viewer, Event $event): bool
+    {
+        if ($event->organizer_id !== null) {
+            return $viewer->mutedOrganizers()->whereKey($event->organizer_id)->exists();
+        }
+
+        return ContactTagPreference::query()
+            ->where('user_id', $viewer->id)
+            ->where('contact_user_id', $event->user_id)
+            ->whereNull('tag_id')
+            ->exists();
+    }
+
     public function show(Request $request, Event $event): Response
     {
         Gate::authorize('view', $event);
@@ -453,6 +471,9 @@ class EventController extends Controller
                 'can_comment_as_organizer' => $event->organizer_id !== null && $viewer->organizerIds()->contains($event->organizer_id),
                 'can_delete' => Gate::allows('delete', $event),
                 'can_report' => ! $event->is_deleted && Gate::allows('view', $event) && ! $isOwner,
+                // Whether the viewer hides the host's events (its organizer,
+                // or the person, wholly); null for a host, who cannot.
+                'host_hidden' => $isOwner ? null : $this->hidesHost($viewer, $event),
                 // How many of the guests a host could keep as a group of
                 // friends (EventGuestGroupController).
                 'friend_guest_count' => $isOwner ? $event->friendGuestIdsOf($viewer)->count() : 0,

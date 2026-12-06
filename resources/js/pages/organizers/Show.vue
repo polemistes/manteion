@@ -6,6 +6,8 @@ import {
     ChevronDown,
     Crown,
     Ellipsis,
+    Eye,
+    EyeOff,
     LogOut,
     Pencil,
     Plus,
@@ -14,6 +16,7 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useHideHost } from '@/components/events/hideHost';
 import FieldError from '@/components/FieldError.vue';
 import OrganizerDepartureChoice, {
     defaultDecision,
@@ -73,6 +76,8 @@ const props = defineProps<{
         followers_count: number;
     };
     is_following: boolean;
+    /** Whether the viewer hides its events; null for a spokesperson. */
+    is_muted: boolean | null;
     my_role: 'main' | 'spokesperson' | null;
     my_invitation_id: number | null;
     my_listed: boolean | null;
@@ -110,6 +115,19 @@ const me = computed(() => page.props.auth.user);
 const isSpokesperson = computed(() => props.my_role !== null);
 const isMain = computed(() => props.my_role === 'main');
 const busy = ref(false);
+
+const { setHidden } = useHideHost(['is_muted']);
+
+function setMuted(hide: boolean): void {
+    setHidden(
+        {
+            kind: 'organizer',
+            id: props.organizer.id,
+            name: props.organizer.name,
+        },
+        hide,
+    );
+}
 
 const options = {
     preserveScroll: true,
@@ -391,6 +409,32 @@ const eventStatus = (
                     >
                         {{ t('organizers.page.edit') }}
                     </Button>
+                    <Menu v-if="props.is_muted !== null" align="start">
+                        <template #trigger>
+                            <Button :icon="Ellipsis" :aria-label="t('ui.more')">
+                                <ChevronDown
+                                    :size="16"
+                                    :stroke-width="2"
+                                    aria-hidden="true"
+                                />
+                            </Button>
+                        </template>
+                        <MenuItem
+                            :icon="props.is_muted ? Eye : EyeOff"
+                            wrap
+                            @select="setMuted(!props.is_muted)"
+                        >
+                            {{
+                                props.is_muted
+                                    ? t('events.show.showHost', {
+                                          name: props.organizer.name,
+                                      })
+                                    : t('events.show.hideHost', {
+                                          name: props.organizer.name,
+                                      })
+                            }}
+                        </MenuItem>
+                    </Menu>
                     <Menu v-if="isSpokesperson" align="start">
                         <template #trigger>
                             <Button :icon="Ellipsis" :aria-label="t('ui.more')">
@@ -414,6 +458,13 @@ const eventStatus = (
                         </MenuItem>
                     </Menu>
                 </div>
+                <p
+                    v-if="props.is_muted"
+                    class="mt-3 inline-flex items-center gap-1.5 text-meta text-ink-muted"
+                >
+                    <EyeOff :size="15" :stroke-width="1.9" aria-hidden="true" />
+                    {{ t('organizers.page.hiddenNote') }}
+                </p>
             </div>
         </section>
 

@@ -88,6 +88,9 @@ class OrganizerController extends Controller
                 'followers_count' => $organizer->followers()->count(),
             ],
             'is_following' => $organizer->isFollowedBy($viewer),
+            // Whether the viewer hides its events; null for a spokesperson,
+            // who always sees them.
+            'is_muted' => $isSpokesperson ? null : $viewer->mutedOrganizers()->whereKey($organizer->id)->exists(),
             'my_role' => $isSpokesperson ? $membership->role->value : null,
             'my_invitation_id' => $membership !== null && $membership->isPending() ? $membership->id : null,
             'my_listed' => $membership?->listed,

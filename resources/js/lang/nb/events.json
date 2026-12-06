@@ -122,7 +122,9 @@
         "guestGroupHint": "Neste gang kan du invitere hele gruppen på én gang. Endre den under Kontakter.",
         "guestGroupName": "Gruppenavn",
         "guestGroupSave": "Lagre gruppen",
-        "guestGroupSaved": "Gruppen er lagret"
+        "guestGroupSaved": "Gruppen er lagret",
+        "hideHost": "Skjul arrangementer fra {name}",
+        "showHost": "Vis arrangementer fra {name} igjen"
     },
     "tabs": {
         "label": "Hvem arrangementene er fra",
@@ -429,5 +431,10 @@
         "dialogEmpty": "Ingen av vennene dine videresender det lenger.",
         "undone": "Ikke lenger videresendt",
         "undoneAnswerStays": "Svaret ditt står som før."
+    },
+    "hideHost": {
+        "hidden": "Arrangementer fra {name} er skjult",
+        "hiddenBody": "De forsvinner fra begge listene dine. Invitasjoner vises fortsatt.",
+        "shown": "Arrangementer fra {name} vises igjen"
     }
 }

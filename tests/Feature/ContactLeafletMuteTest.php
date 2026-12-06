@@ -71,16 +71,20 @@ test('a muted person’s leaflet still opens from a link', function () {
     $this->actingAs($viewer)->get("/leaflets/{$leaflet->id}")->assertOk();
 });
 
-test('only a friend or someone the user follows can be muted', function () {
+test('anyone but oneself can be muted, also a stranger', function () {
     $viewer = User::factory()->create();
     $stranger = User::factory()->create();
     $follower = User::factory()->create();
     Follow::factory()->create(['follower_id' => $follower->id, 'followed_id' => $viewer->id]);
 
-    $this->actingAs($viewer)->put("/contacts/{$stranger->id}/leaflet-mute")->assertForbidden();
-    $this->actingAs($viewer)->put("/contacts/{$follower->id}/leaflet-mute")->assertForbidden();
-
+    $this->actingAs($viewer)->put("/contacts/{$viewer->id}/leaflet-mute")->assertForbidden();
     $this->assertDatabaseCount('contact_leaflet_mutes', 0);
+
+    $this->actingAs($viewer)->put("/contacts/{$stranger->id}/leaflet-mute")->assertRedirect();
+    $this->actingAs($viewer)->put("/contacts/{$follower->id}/leaflet-mute")->assertRedirect();
+
+    expect($viewer->leafletMutedContacts()->pluck('users.id')->sort()->values()->all())
+        ->toBe(collect([$stranger->id, $follower->id])->sort()->values()->all());
 });
 
 test('the profile and the people page show the leaflet mute', function () {

@@ -25,6 +25,7 @@ import EventMenu from '@/components/events/EventMenu.vue';
 import ForwardButton from '@/components/events/ForwardButton.vue';
 import GuestFaces from '@/components/events/GuestFaces.vue';
 import GuestGroupDialog from '@/components/events/GuestGroupDialog.vue';
+import { useHideHost } from '@/components/events/hideHost';
 import InviteDialog from '@/components/events/InviteDialog.vue';
 import RsvpControl from '@/components/events/RsvpControl.vue';
 import { useRsvp } from '@/components/events/useRsvp';
@@ -100,6 +101,8 @@ const props = defineProps<{
         can_delete: boolean;
         can_report: boolean;
         friend_guest_count: number;
+        /** Whether the viewer hides the host's events; null for a host. */
+        host_hidden: boolean | null;
     };
     myAttendance: {
         status: AttendanceStatus;
@@ -121,6 +124,26 @@ const props = defineProps<{
 
 const { t, te } = useI18n();
 const page = usePage();
+
+// Hiding the host's events: its organizer's, else the person's.
+const { setHidden } = useHideHost(['event']);
+
+function hideHost(hide: boolean): void {
+    setHidden(
+        props.event.organizer
+            ? {
+                  kind: 'organizer',
+                  id: props.event.organizer.id,
+                  name: props.event.organizer.name,
+              }
+            : {
+                  kind: 'person',
+                  id: props.event.owner.id,
+                  name: props.event.owner.name,
+              },
+        hide,
+    );
+}
 const dates = useDates();
 const { cityAndCountry } = usePlaces();
 
@@ -419,6 +442,7 @@ function searchable(): void {
                 @save-guests="guestGroupOpen = true"
                 @searchable="searchable"
                 @report="report('event', props.event.id)"
+                @hide-host="hideHost"
                 @delete="deleteEvent"
             />
         </template>
@@ -458,6 +482,7 @@ function searchable(): void {
                             @save-guests="guestGroupOpen = true"
                             @searchable="searchable"
                             @report="report('event', props.event.id)"
+                            @hide-host="hideHost"
                             @delete="deleteEvent"
                         />
                     </div>
@@ -534,6 +559,7 @@ function searchable(): void {
                                 @save-guests="guestGroupOpen = true"
                                 @searchable="searchable"
                                 @report="report('event', props.event.id)"
+                                @hide-host="hideHost"
                                 @delete="deleteEvent"
                             />
                         </div>

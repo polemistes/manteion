@@ -205,6 +205,15 @@
             "clear": "Clear",
             "clearLabel": "Clear my place",
             "choose": "Choose on From everyone"
+        },
+        "hidden": {
+            "label": "Hidden hosts",
+            "none": "Nobody hidden. To hide a host’s events, use the ⋯ menu on one of their events or on their page.",
+            "all": "All events",
+            "some": "Only: {categories}",
+            "organizer": "Organizer",
+            "showAgain": "Show again",
+            "showAgainLabel": "Show events from {name} again"
         }
     },
     "appearance": {

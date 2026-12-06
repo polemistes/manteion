@@ -437,6 +437,17 @@ class User extends Authenticatable
     }
 
     /**
+     * Organizers whose events this user keeps out of both event lists, also
+     * when they follow them.
+     *
+     * @return BelongsToMany<Organizer, $this>
+     */
+    public function mutedOrganizers(): BelongsToMany
+    {
+        return $this->belongsToMany(Organizer::class, 'organizer_mutes')->withTimestamps();
+    }
+
+    /**
      * Friends and followed people whose leaflets this user keeps out of
      * their leaflet feed.
      *

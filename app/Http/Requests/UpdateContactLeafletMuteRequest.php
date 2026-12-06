@@ -7,8 +7,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Muting or unmuting someone's leaflets: like muting their events, only
- * for a friend or someone the user follows.
+ * Muting or unmuting someone's leaflets: like muting their events, anyone
+ * but oneself.
  */
 class UpdateContactLeafletMuteRequest extends FormRequest
 {
@@ -16,8 +16,7 @@ class UpdateContactLeafletMuteRequest extends FormRequest
     {
         $contact = $this->route('contact');
 
-        return $contact instanceof User
-            && ($this->user()->isFriendsWith($contact) || $this->user()->isFollowing($contact));
+        return $contact instanceof User && ! $this->user()->is($contact);
     }
 
     /**

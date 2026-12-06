@@ -3,6 +3,8 @@ import { router, usePage } from '@inertiajs/vue3';
 import {
     CalendarPlus,
     Ellipsis,
+    Eye,
+    EyeOff,
     Flag,
     LayoutTemplate,
     Pencil,
@@ -22,8 +24,8 @@ import eventTemplate from '@/routes/events/template';
 
 /**
  * The "⋯" menu of an event's page: edit, invite, keep the guests as a
- * group, start a new event from it or save it as a template (its hosts), make searchable, report and
- * delete, each only for those who may. The page shows it in three
+ * group, start a new event from it or save it as a template (its hosts), make searchable, hide
+ * the host's events (anyone else), report and delete, each only for those who may. The page shows it in three
  * places (the phone's top bar, over the cover on a phone, and beside Share
  * from 640), so the items live here once; `floating` draws the button for
  * sitting on a picture. Renders nothing when there is nothing to offer.
@@ -40,6 +42,10 @@ const props = withDefaults(
             can_report: boolean;
             /** How many guests a host could keep as a group of friends. */
             friend_guest_count: number;
+            /** Whether the viewer hides the host's events; null for a host. */
+            host_hidden: boolean | null;
+            owner: { name: string };
+            organizer: { name: string } | null;
         };
         floating?: boolean;
     }>(),
@@ -51,6 +57,7 @@ const emit = defineEmits<{
     saveGuests: [];
     searchable: [];
     report: [];
+    hideHost: [hide: boolean];
     delete: [];
 }>();
 
@@ -66,8 +73,14 @@ const canMakeSearchable = computed(
         !props.event.is_searchable_paid,
 );
 
+// The organizer it is for, else the person who made it.
+const hostName = computed(
+    () => props.event.organizer?.name ?? props.event.owner.name,
+);
+
 const hasItems = computed(
     () =>
+        props.event.host_hidden !== null ||
         props.event.is_owner ||
         props.event.can_invite ||
         props.event.can_delete ||
@@ -123,6 +136,17 @@ const hasItems = computed(
             :icon="Search"
             @select="emit('searchable')"
             >{{ t('events.show.makeSearchable') }}</MenuItem
+        >
+        <MenuItem
+            v-if="props.event.host_hidden !== null"
+            :icon="props.event.host_hidden ? Eye : EyeOff"
+            wrap
+            @select="emit('hideHost', !props.event.host_hidden)"
+            >{{
+                props.event.host_hidden
+                    ? t('events.show.showHost', { name: hostName })
+                    : t('events.show.hideHost', { name: hostName })
+            }}</MenuItem
         >
         <MenuItem
             v-if="props.event.can_report"

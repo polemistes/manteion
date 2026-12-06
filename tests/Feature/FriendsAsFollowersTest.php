@@ -123,7 +123,7 @@ test('a friend cannot be followed', function () {
     expect(Follow::query()->exists())->toBeFalse();
 });
 
-test('a friends profile offers muting, with what is muted so far', function () {
+test('a profile offers muting to anyone but its owner, with what is muted so far', function () {
     $viewer = User::factory()->create();
     $friend = User::factory()->create();
     $stranger = User::factory()->create();
@@ -138,6 +138,11 @@ test('a friends profile offers muting, with what is muted so far', function () {
             ->has('categories'));
 
     $this->actingAs($viewer)->get("/users/{$stranger->id}")
+        ->assertInertia(fn ($page) => $page
+            ->where('mute', ['all' => false, 'tag_ids' => [], 'leaflets' => false])
+            ->has('categories'));
+
+    $this->actingAs($viewer)->get("/users/{$viewer->id}")
         ->assertInertia(fn ($page) => $page
             ->where('mute', null)
             ->where('categories', []));

@@ -50,7 +50,8 @@
         "leaveDescription": "You stop acting for it. Decide what becomes of what you made.",
         "leaveDescriptionPlain": "You stop acting for it.",
         "leaveAlone": "You are its only spokesperson. Invite someone who can take over, or delete the organizer.",
-        "left": "You no longer speak for {organizer}"
+        "left": "You no longer speak for {organizer}",
+        "hiddenNote": "Its events are hidden from your lists"
     },
     "form": {
         "createTitle": "New organizer",

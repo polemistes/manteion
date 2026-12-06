@@ -50,7 +50,8 @@
         "leaveDescription": "Du slutter å handle på vegne av den. Bestem hva som skjer med det du har laget.",
         "leaveDescriptionPlain": "Du slutter å handle på vegne av den.",
         "leaveAlone": "Du er den eneste talspersonen. Inviter noen som kan ta over, eller slett arrangøren.",
-        "left": "Du taler ikke lenger for {organizer}"
+        "left": "Du taler ikke lenger for {organizer}",
+        "hiddenNote": "Arrangementene herfra er skjult i listene dine"
     },
     "form": {
         "createTitle": "Ny arrangør",

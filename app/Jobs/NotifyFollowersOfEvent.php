@@ -11,11 +11,13 @@ use App\Notifications\FollowedUserPublishedEvent;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Tells the owner's friends and accepted followers about a newly published
  * event, honouring each one's per-contact mutes (muting is the only way to
- * stop hearing about a friend's events). Runs off the request: with
+ * stop hearing about a friend's events), or an organizer's event to its
+ * followers who have not muted it. Runs off the request: with
  * many followers this is one query for their preferences plus the sends,
  * none of which the publisher should wait for.
  */
@@ -39,13 +41,17 @@ class NotifyFollowersOfEvent implements ShouldQueue
         }
 
         // An organizer's followers follow the organizer, not the person who
-        // made the event; mutes are per person, so none apply.
+        // made the event, so person mutes do not apply; a follower who
+        // muted the organizer hears nothing.
         if ($event->organizer !== null) {
             $event->forceFill(['followers_notified_at' => now()])->save();
 
-            $event->organizer->followers()->get()->each(fn (User $follower) => $follower->notify(
-                (new FollowedUserPublishedEvent($event))->locale($follower->locale ?? 'en')
-            ));
+            $event->organizer->followers()
+                ->whereNotIn('users.id', DB::table('organizer_mutes')->select('user_id')->where('organizer_id', $event->organizer_id))
+                ->get()
+                ->each(fn (User $follower) => $follower->notify(
+                    (new FollowedUserPublishedEvent($event))->locale($follower->locale ?? 'en')
+                ));
 
             return;
         }

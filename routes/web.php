@@ -37,6 +37,7 @@ use App\Http\Controllers\Moderation\StaffConversationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OrganizerController;
 use App\Http\Controllers\OrganizerFollowController;
+use App\Http\Controllers\OrganizerMuteController;
 use App\Http\Controllers\OrganizerSpokespersonController;
 use App\Http\Controllers\PictureController;
 use App\Http\Controllers\ProblemReportController;
@@ -166,6 +167,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/organizers/{organizer}', [OrganizerController::class, 'destroy'])->name('organizers.destroy');
     Route::post('/organizers/{organizer}/follow', [OrganizerFollowController::class, 'store'])->name('organizers.follow.store');
     Route::delete('/organizers/{organizer}/follow', [OrganizerFollowController::class, 'destroy'])->name('organizers.follow.destroy');
+    Route::put('/organizers/{organizer}/mute', [OrganizerMuteController::class, 'store'])->name('organizers.mute.store');
+    Route::delete('/organizers/{organizer}/mute', [OrganizerMuteController::class, 'destroy'])->name('organizers.mute.destroy');
     Route::post('/organizers/{organizer}/spokespersons', [OrganizerSpokespersonController::class, 'store'])->name('organizers.spokespersons.store');
     Route::patch('/organizers/{organizer}/spokespersons/{user}', [OrganizerSpokespersonController::class, 'update'])->name('organizers.spokespersons.update');
     Route::delete('/organizers/{organizer}/spokespersons/{user}', [OrganizerSpokespersonController::class, 'destroy'])->name('organizers.spokespersons.destroy');

@@ -45,11 +45,12 @@ class UserProfileController extends Controller
             default => 'pending',
         };
 
-        // A friend's events and leaflets reach the viewer without a follow;
-        // muting is how they keep some or all of them out, from this page too.
+        // Anyone's events and leaflets may be muted but one's own: a
+        // friend's reach the viewer without a follow, a stranger's public
+        // ones through the list From everyone or a friend's forward.
         $mute = null;
 
-        if ($friendStatus === 'friends') {
+        if (! $viewer->is($user)) {
             $mutedTagIds = ContactTagPreference::query()
                 ->where('user_id', $viewer->id)
                 ->where('contact_user_id', $user->id)

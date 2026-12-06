@@ -205,6 +205,15 @@
             "clear": "Fjern",
             "clearLabel": "Fjern stedet mitt",
             "choose": "Velg under Fra alle"
+        },
+        "hidden": {
+            "label": "Skjulte verter",
+            "none": "Ingen skjult. For å skjule arrangementene til en vert, bruk ⋯-menyen på et av arrangementene deres eller på siden deres.",
+            "all": "Alle arrangementer",
+            "some": "Bare: {categories}",
+            "organizer": "Arrangør",
+            "showAgain": "Vis igjen",
+            "showAgainLabel": "Vis arrangementer fra {name} igjen"
         }
     },
     "appearance": {

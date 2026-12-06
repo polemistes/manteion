@@ -5,6 +5,7 @@ import {
     BellOff,
     Check,
     ChevronDown,
+    Ellipsis,
     MessageCircle,
     Pencil,
     UserCheck,
@@ -80,7 +81,7 @@ const props = defineProps<{
     friendship_id: number | null;
     follow_status: 'none' | 'pending' | 'following';
     follow_id: number | null;
-    /** What the viewer mutes of a friend's events; null for anyone else. */
+    /** What the viewer mutes of this person's; null on their own profile. */
     mute: { all: boolean; tag_ids: number[]; leaflets: boolean } | null;
     categories: CategoryOption[];
     friends: {
@@ -199,8 +200,9 @@ async function stopFollowing(): Promise<void> {
     );
 }
 
-// A friend's events reach you without following them; muting keeps some
-// or all of them out, and the friend is not told.
+// Muting keeps some or all of someone's events out of your lists: a
+// friend's, which reach you without a follow, or anyone else's. They are
+// not told.
 const muteOpen = ref(false);
 
 const mutedHint = computed((): string | undefined => {
@@ -427,6 +429,30 @@ function eventStatus(status: AttendanceStatus | null): string | null {
                                         : t('people.find.following')
                                 }}
                             </Button>
+                            <!-- Anyone may be muted, not only friends: a
+                                 stranger's public events reach the list
+                                 From everyone. -->
+                            <Menu align="start">
+                                <template #trigger>
+                                    <Button
+                                        :icon="Ellipsis"
+                                        :aria-label="t('ui.more')"
+                                    >
+                                        <ChevronDown
+                                            :size="16"
+                                            :stroke-width="2"
+                                            aria-hidden="true"
+                                        />
+                                    </Button>
+                                </template>
+                                <MenuItem
+                                    :icon="BellOff"
+                                    :hint="mutedHint"
+                                    @select="muteOpen = true"
+                                >
+                                    {{ t('people.menu.mute') }}
+                                </MenuItem>
+                            </Menu>
                         </template>
                     </template>
                 </div>
