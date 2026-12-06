@@ -4,6 +4,7 @@
         "account": "Account",
         "privacy": "Privacy",
         "notifications": "Notifications",
+        "events": "Events",
         "appearance": "Appearance",
         "language": "Language",
         "organizers": "Organizers"
@@ -20,6 +21,7 @@
             "account": "Your photo, name, username, email and password.",
             "privacy": "Who can follow you, find you and see your friends.",
             "notifications": "What reaches your phone, and what only shows here.",
+            "events": "What your event lists show, and your place.",
             "appearance": "The look of the app, and light or dark.",
             "language": "English or Norwegian.",
             "organizers": "Venues and groups you speak for, and their events."
@@ -183,6 +185,26 @@
                 "report_filed": "Something is reported",
                 "problem_reported": "Someone reports a problem"
             }
+        }
+    },
+    "events": {
+        "lede": "What your two event lists show. Each change saves at once.",
+        "contacts": "From contacts",
+        "forwards": {
+            "title": "Events my friends forward",
+            "description": "Shown in your list From contacts and in your calendar. Off, they leave both: you can still open them, and the “Forwarded by friends” filter still finds them."
+        },
+        "everyone": "From everyone",
+        "place": {
+            "title": "My place",
+            "none": "None: the list looks anywhere until you choose a place there.",
+            "nearMe": "Near me. Your device is asked each time; no position is saved.",
+            "saved": "{place} · {distance}",
+            "anyDistance": "any distance",
+            "km": "{n} km",
+            "clear": "Clear",
+            "clearLabel": "Clear my place",
+            "choose": "Choose on From everyone"
         }
     },
     "appearance": {

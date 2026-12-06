@@ -261,3 +261,40 @@ test('with the switch off, a stranger’s public event nobody forwards to the vi
     $this->actingAs($viewer)->get("/events/{$event->id}")->assertForbidden();
     expect(forwardListIds($viewer))->toBe([]);
 });
+
+test('with friends’ forwards switched off, they leave the list and the calendar, still open, and the forwarded filter still finds them', function () {
+    config(['events.public_open_to_all' => false]);
+    $viewer = User::factory()->create();
+    $friend = User::factory()->create();
+    $viewersFriend = User::factory()->create();
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $friend->id]);
+    Friendship::factory()->accepted()->create(['requester_id' => $viewer->id, 'addressee_id' => $viewersFriend->id]);
+    $forwarded = Event::factory()->public()->create(['starts_at' => now()->addDay()]);
+    $friendsOwn = Event::factory()->public()->create(['user_id' => $friend->id, 'starts_at' => now()->addDays(2)]);
+    $friend->forwardedEvents()->attach($forwarded->id);
+
+    $this->actingAs($viewer)->from('/settings/events')
+        ->put('/events/all/preferences', ['forwards_in_list' => false])
+        ->assertRedirect('/settings/events');
+    $viewer->refresh();
+
+    expect(forwardListIds($viewer))->toBe([$friendsOwn->id]);
+    $this->actingAs($viewer)->get('/events/calendar?date='.now()->addDay()->toDateString())
+        ->assertInertia(fn ($page) => $page->where('events', fn ($events) => collect($events)->pluck('id')->all() === [$friendsOwn->id]));
+    $this->actingAs($viewer)->get('/?owner_filter[]=forwarded')
+        ->assertInertia(fn ($page) => $page->has('events', 1)->where('events.0.id', $forwarded->id));
+
+    // Still connected: it opens, may be forwarded on, and is in the
+    // everyone list.
+    $this->actingAs($viewer)->get("/events/{$forwarded->id}")->assertOk()
+        ->assertInertia(fn ($page) => $page->where('forward.can', true));
+    $this->actingAs($viewer)->put("/events/{$forwarded->id}/forward")->assertRedirect();
+    $this->actingAs($viewersFriend)->get("/events/{$forwarded->id}")->assertOk();
+    $this->actingAs($viewer)->get('/events/all')
+        ->assertInertia(fn ($page) => $page->where('events', fn ($events) => collect($events)->pluck('id')->sort()->values()->all() === collect([$forwarded->id, $friendsOwn->id])->sort()->values()->all()));
+
+    // And back on.
+    $this->actingAs($viewer)->put('/events/all/preferences', ['forwards_in_list' => true]);
+    $viewer->refresh();
+    expect(forwardListIds($viewer))->toBe([$forwarded->id, $friendsOwn->id]);
+});

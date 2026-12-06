@@ -1,8 +1,17 @@
-import { Bell, Building2, Languages, Shield, SunMoon, User } from '@lucide/vue';
+import {
+    Bell,
+    Building2,
+    CalendarDays,
+    Languages,
+    Shield,
+    SunMoon,
+    User,
+} from '@lucide/vue';
 import type { Component } from 'vue';
 import {
     account,
     appearance,
+    events,
     language,
     notifications,
     organizers,
@@ -13,6 +22,7 @@ export type SettingsSection =
     | 'account'
     | 'privacy'
     | 'notifications'
+    | 'events'
     | 'organizers'
     | 'appearance'
     | 'language';
@@ -26,6 +36,7 @@ export const sections: {
     { key: 'account', icon: User, href: () => account().url },
     { key: 'privacy', icon: Shield, href: () => privacy().url },
     { key: 'notifications', icon: Bell, href: () => notifications().url },
+    { key: 'events', icon: CalendarDays, href: () => events().url },
     { key: 'organizers', icon: Building2, href: () => organizers().url },
     { key: 'appearance', icon: SunMoon, href: () => appearance().url },
     { key: 'language', icon: Languages, href: () => language().url },

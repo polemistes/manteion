@@ -4,6 +4,7 @@
         "account": "Konto",
         "privacy": "Personvern",
         "notifications": "Varsler",
+        "events": "Arrangementer",
         "appearance": "Utseende",
         "language": "Språk",
         "organizers": "Arrangører"
@@ -20,6 +21,7 @@
             "account": "Bildet, navnet, brukernavnet, e-posten og passordet ditt.",
             "privacy": "Hvem som kan følge deg, finne deg og se vennene dine.",
             "notifications": "Hva som når telefonen din, og hva som bare vises her.",
+            "events": "Hva arrangementslistene viser, og stedet ditt.",
             "appearance": "Hvordan appen ser ut, og lyst eller mørkt.",
             "language": "Engelsk eller norsk.",
             "organizers": "Steder og grupper du taler for, og arrangementene deres."
@@ -183,6 +185,26 @@
                 "report_filed": "Noe rapporteres",
                 "problem_reported": "Noen melder fra om et problem"
             }
+        }
+    },
+    "events": {
+        "lede": "Hva de to arrangementslistene dine viser. Hver endring lagres med en gang.",
+        "contacts": "Fra kontakter",
+        "forwards": {
+            "title": "Arrangementer vennene mine videresender",
+            "description": "Vises i listen Fra kontakter og i kalenderen din. Av, forsvinner de fra begge: du kan fortsatt åpne dem, og filteret «Videresendt av venner» finner dem fortsatt."
+        },
+        "everyone": "Fra alle",
+        "place": {
+            "title": "Stedet mitt",
+            "none": "Ingen: listen viser alt til du velger et sted der.",
+            "nearMe": "I nærheten. Enheten blir spurt hver gang; ingen posisjon lagres.",
+            "saved": "{place} · {distance}",
+            "anyDistance": "uansett avstand",
+            "km": "{n} km",
+            "clear": "Fjern",
+            "clearLabel": "Fjern stedet mitt",
+            "choose": "Velg under Fra alle"
         }
     },
     "appearance": {

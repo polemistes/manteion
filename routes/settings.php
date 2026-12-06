@@ -4,6 +4,7 @@ use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\Settings\AccountController;
 use App\Http\Controllers\Settings\AppearanceController;
 use App\Http\Controllers\Settings\DataExportController;
+use App\Http\Controllers\Settings\EventListController;
 use App\Http\Controllers\Settings\NotificationController;
 use App\Http\Controllers\Settings\OrganizerController as OrganizerSettingsController;
 use App\Http\Controllers\Settings\PrivacyController;
@@ -22,6 +23,7 @@ Route::put('/settings/privacy', [PrivacyController::class, 'update'])->name('set
 Route::get('/settings/notifications', [NotificationController::class, 'edit'])->name('settings.notifications');
 Route::put('/settings/notifications', [NotificationController::class, 'update'])->name('settings.notifications.update');
 Route::post('/settings/notifications/test', [NotificationController::class, 'test'])->middleware('throttle:6,1')->name('settings.notifications.test');
+Route::get('/settings/events', [EventListController::class, 'edit'])->name('settings.events');
 Route::get('/settings/appearance', [AppearanceController::class, 'edit'])->name('settings.appearance');
 Route::put('/settings/appearance', [AppearanceController::class, 'update'])->name('settings.appearance.update');
 Route::get('/settings/organizers', [OrganizerSettingsController::class, 'index'])->name('settings.organizers');

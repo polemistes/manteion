@@ -19,7 +19,24 @@ beforeEach(function () {
 
 test('guests are sent to the login page', function (string $url) {
     $this->get($url)->assertRedirect('/login');
-})->with(['/settings', '/settings/account', '/settings/privacy', '/settings/notifications', '/settings/appearance', '/settings/language']);
+})->with(['/settings', '/settings/account', '/settings/privacy', '/settings/notifications', '/settings/events', '/settings/appearance', '/settings/language']);
+
+test('the events page gets what the person keeps for their event lists, defaults filled in', function () {
+    $user = User::factory()->create(['event_list_settings' => [
+        'where' => 'place',
+        'place' => ['label' => 'Bergen', 'latitude' => 60.391, 'longitude' => 5.322],
+    ]]);
+
+    $this->actingAs($user)
+        ->get('/settings/events')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('settings/Events')
+            ->where('eventListSettings.where', 'place')
+            ->where('eventListSettings.place.label', 'Bergen')
+            ->where('eventListSettings.within_km', 25)
+            ->where('eventListSettings.forwards_in_list', true));
+});
 
 test('the settings hub renders', function () {
     $this->actingAs(User::factory()->create())
@@ -190,11 +207,13 @@ test('while impersonating, an administrator cannot change the users settings', f
     expect($member->searchable)->toBeTrue();
     expect($member->theme_mode)->toBe(ThemeMode::Light);
     expect($member->notification_settings)->toBeNull();
+    expect($member->event_list_settings)->toBeNull();
     $this->assertModelExists($device);
 })->with([
     'privacy' => ['PUT', '/settings/privacy', ['searchable' => false]],
     'notifications' => ['PUT', '/settings/notifications', ['push' => ['event_invites' => true]]],
     'appearance' => ['PUT', '/settings/appearance', ['theme_mode' => 'dark']],
+    'event lists' => ['PUT', '/events/all/preferences', ['forwards_in_list' => false]],
     'a device' => ['DELETE', '/push-subscriptions/{device}', []],
 ]);
 
