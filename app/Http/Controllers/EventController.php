@@ -155,35 +155,167 @@ class EventController extends Controller
         ]);
     }
 
+    /** The everyone list's "When" choices, sent by name. */
+    public const WHEN_CHOICES = ['today', 'weekend', 'week', 'month', 'any', 'dates'];
+
+    /** The everyone list's orders. */
+    public const ORDERS = ['time', 'nearest', 'added'];
+
     /**
      * The everyone list, the second tab: every event the viewer may see
      * (EventFeedQuery::reachable(), their mutes applied), so the contacts
-     * list is always a part of it. Nothing here is ranked by the app.
+     * list is always a part of it. Nothing here is ranked by the app: it is
+     * narrowed by Where (a place, Near me or anywhere, with a distance) and
+     * When, and ordered as the viewer chose; none of the three changes
+     * another. Where, the distance and the categories come from what the
+     * viewer saved (User::eventListSettings) unless the address carries
+     * them; When and the order start afresh on each visit.
      */
     public function all(Request $request): Response
     {
         $viewer = $request->user();
         $feed = new EventFeedQuery($viewer);
-        $nearPoint = $this->nearPointFrom($request);
+        $settings = $viewer->eventListSettings();
         $term = trim((string) $request->string('q'));
 
-        $query = $feed->withAnyTag($feed->reachable(), $request->array('tags'))
-            ->when($term !== '', fn (Builder $query) => $query->where(
-                fn (Builder $query) => $query->where('name', 'like', "%{$term}%")->orWhere('place', 'like', "%{$term}%")
-            ));
-        $feed->happeningBetween($query, $this->today($viewer), null);
+        [$where, $nearPoint] = $this->everyoneWhere($request, $settings);
+        $withinKm = $this->everyoneDistance($request, $settings);
+        $tags = $request->has('tags') ? array_values(array_filter($request->array('tags'), 'is_string')) : $settings['tags'];
+        [$when, $from, $until] = $this->everyoneWhen($request, $viewer);
+        $order = in_array($request->string('order')->toString(), self::ORDERS, true) ? $request->string('order')->toString() : 'time';
 
-        $events = $feed->ordered($query, $nearPoint)->paginate(self::PER_PAGE)->withQueryString();
+        // "Near me" with no position yet: the page asks the device and
+        // comes back. Never a list from everywhere in the meantime.
+        $awaitingPosition = $where === 'near_me' && $nearPoint === null;
+
+        // Nearest needs a point to measure from; without one the list is
+        // by time, and says so.
+        if ($order === 'nearest' && $nearPoint === null && ! $awaitingPosition) {
+            $order = 'time';
+        }
+
+        $events = null;
+
+        if (! $awaitingPosition) {
+            $query = $feed->withAnyTag($feed->reachable(), $tags)
+                ->when($term !== '', fn (Builder $query) => $query->where(
+                    fn (Builder $query) => $query->where('name', 'like', "%{$term}%")->orWhere('place', 'like', "%{$term}%")
+                ));
+            $feed->happeningBetween($query, $from, $until);
+
+            if ($nearPoint !== null && $withinKm !== null) {
+                $feed->withinKm($query, $nearPoint, $withinKm);
+            }
+
+            $events = $feed->ordered(
+                $query,
+                $order === 'nearest' ? $nearPoint : null,
+                $order === 'added',
+            )->paginate(self::PER_PAGE)->withQueryString();
+        }
 
         return Inertia::render('events/All', [
             'categories' => Tag::categoriesTree(),
-            'events' => $this->summarizeEvents($events->getCollection(), $viewer, $nearPoint, $this->forwardedCounts($feed, $events->getCollection())),
-            'pagination' => $this->summarizePagination($events),
-            'filters' => [
-                ...$request->only(['tags', 'near_lat', 'near_lng']),
+            'events' => $events === null ? [] : $this->summarizeEvents($events->getCollection(), $viewer, $nearPoint, $this->forwardedCounts($feed, $events->getCollection())),
+            'pagination' => $events === null
+                ? ['current_page' => 1, 'last_page' => 1, 'total' => 0, 'previous_url' => null, 'next_url' => null]
+                : $this->summarizePagination($events),
+            'awaitingPosition' => $awaitingPosition,
+            'radii' => EventFeedQuery::RADII_KM,
+            'choices' => [
                 'q' => $term,
+                'where' => $where,
+                'place_label' => $where === 'place' ? $settings['place']['label'] ?? null : null,
+                'near_lat' => $where === 'place' ? null : $nearPoint[0] ?? null,
+                'near_lng' => $where === 'place' ? null : $nearPoint[1] ?? null,
+                'within_km' => $nearPoint === null && ! $awaitingPosition ? null : $withinKm,
+                'tags' => $tags,
+                'when' => $when,
+                'from' => $from,
+                'until' => $until,
+                'order' => $order,
             ],
         ]);
+    }
+
+    /**
+     * Where the everyone list looks: `anywhere`, a saved `place`,
+     * `near_me` (the device's position, sent with the request and never
+     * stored), or `point` (a position in a link, from the old public
+     * events page). `where=anywhere` in the address sets the saved choice
+     * aside for one visit, as when the device will not tell where it is.
+     *
+     * @param  array{where: string, place: array{label: string, latitude: float, longitude: float}|null, within_km: int|null, tags: list<string>, forwards_in_list: bool}  $settings
+     * @return array{0: string, 1: array{0: float, 1: float}|null}
+     */
+    private function everyoneWhere(Request $request, array $settings): array
+    {
+        $sent = $this->nearPointFrom($request);
+        $sent = $sent === null ? null : [round($sent[0], 3), round($sent[1], 3)];
+
+        if ($request->string('where')->toString() === 'anywhere') {
+            return ['anywhere', null];
+        }
+
+        if ($sent !== null) {
+            return [$settings['where'] === 'near_me' ? 'near_me' : 'point', $sent];
+        }
+
+        return match ($settings['where']) {
+            'place' => ['place', [$settings['place']['latitude'] ?? 0.0, $settings['place']['longitude'] ?? 0.0]],
+            'near_me' => ['near_me', null],
+            default => ['anywhere', null],
+        };
+    }
+
+    /**
+     * The distance from the point: one of EventFeedQuery::RADII_KM from the
+     * address (`within_km`, or `any`), else the saved one; null is any
+     * distance.
+     *
+     * @param  array{where: string, place: array{label: string, latitude: float, longitude: float}|null, within_km: int|null, tags: list<string>, forwards_in_list: bool}  $settings
+     */
+    private function everyoneDistance(Request $request, array $settings): ?int
+    {
+        if (! $request->has('within_km')) {
+            return $settings['within_km'];
+        }
+
+        $km = $request->integer('within_km');
+
+        return in_array($km, EventFeedQuery::RADII_KM, true) ? $km : null;
+    }
+
+    /**
+     * The everyone list's When as days in the viewer's time zone, worked
+     * out on each request so a page reloaded the next day is still right:
+     * `today`; `weekend`, the coming Friday to Sunday (from Saturday on,
+     * what is left of it); `week` and `month`, the next 7 and 30 days from
+     * today; `any`, today on; or `dates`, the days chosen (start_date,
+     * end_date; one day when only the start is given).
+     *
+     * @return array{0: string, 1: string, 2: string|null}
+     */
+    private function everyoneWhen(Request $request, User $viewer): array
+    {
+        $today = CarbonImmutable::now($viewer->displayTimeZone())->startOfDay();
+        $start = $this->dateFrom($request, 'start_date');
+        $when = $request->string('when')->toString();
+
+        if ($start !== '' && ($when === 'dates' || $when === '')) {
+            $end = $this->dateFrom($request, 'end_date');
+            $end = $end === '' || $end < $start ? $start : $end;
+
+            return ['dates', $start, $end];
+        }
+
+        return match ($when) {
+            'today' => ['today', $today->toDateString(), $today->toDateString()],
+            'weekend' => ['weekend', $today->max($today->startOfWeek(CarbonInterface::MONDAY)->addDays(4))->toDateString(), $today->endOfWeek(CarbonInterface::SUNDAY)->toDateString()],
+            'week' => ['week', $today->toDateString(), $today->addDays(6)->toDateString()],
+            'month' => ['month', $today->toDateString(), $today->addDays(29)->toDateString()],
+            default => ['any', $today->toDateString(), null],
+        };
     }
 
     public function create(Request $request): Response

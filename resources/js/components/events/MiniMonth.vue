@@ -3,8 +3,13 @@ import { Link } from '@inertiajs/vue3';
 import { ChevronLeft, ChevronRight } from '@lucide/vue';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import {
+    monthGrid,
+    monthOffset as monthStart,
+    narrowWeekdays,
+} from '@/components/events/monthGrid';
 import IconButton from '@/components/ui/IconButton.vue';
-import { addDays, isoWeekday, isoWeekOfDay, useDates } from '@/lib/dates';
+import { useDates } from '@/lib/dates';
 import { calendar as eventsCalendar } from '@/routes/events';
 
 /**
@@ -24,51 +29,12 @@ const eventDays = computed(() => new Set(props.days));
 
 const title = computed(() => dates.monthYear(`${props.month}-15T12:00:00Z`));
 
-const weekdayNames = computed(() =>
-    Array.from({ length: 7 }, (_, index) =>
-        new Intl.DateTimeFormat(dates.intlLocale.value, {
-            weekday: 'narrow',
-            timeZone: 'UTC',
-        }).format(new Date(Date.UTC(2024, 0, 1 + index))),
-    ),
-);
+const weekdayNames = computed(() => narrowWeekdays(dates.intlLocale.value));
 
-const weeks = computed(() => {
-    const first = `${props.month}-01`;
-    const start = addDays(first, 1 - isoWeekday(first));
-    const result: {
-        week: number;
-        days: { key: string; day: number; inMonth: boolean }[];
-    }[] = [];
-    let cursor = start;
-
-    while (result.length < 6) {
-        const days = Array.from({ length: 7 }, (_, index) => {
-            const key = addDays(cursor, index);
-
-            return {
-                key,
-                day: Number(key.slice(8)),
-                inMonth: key.startsWith(props.month),
-            };
-        });
-
-        result.push({ week: isoWeekOfDay(cursor), days });
-        cursor = addDays(cursor, 7);
-
-        if (!cursor.startsWith(props.month)) {
-            break;
-        }
-    }
-
-    return result;
-});
+const weeks = computed(() => monthGrid(props.month));
 
 function monthOffset(offset: number): string {
-    const [year, month] = props.month.split('-').map(Number);
-    const date = new Date(Date.UTC(year, month - 1 + offset, 1));
-
-    return date.toISOString().slice(0, 10);
+    return monthStart(props.month, offset);
 }
 </script>
 
